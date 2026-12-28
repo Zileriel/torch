@@ -1,5 +1,6 @@
 using System.Numerics;
 using nkast.Aether.Physics2D.Dynamics;
+using AetherVertices = nkast.Aether.Physics2D.Common.Vertices;
 using AetherVector2 = nkast.Aether.Physics2D.Common.Vector2;
 
 namespace Torch.Physics;
@@ -56,6 +57,15 @@ public sealed class PhysicsBody
         if (radius <= 0 || density < 0)
             throw new ArgumentOutOfRangeException(nameof(radius), "Circle radius must be positive and density cannot be negative.");
         return Add(Backend.CreateCircle(radius, density, Convert(offset)));
+    }
+
+    public PhysicsCollider AddPolygon(IEnumerable<Vector2> vertices, Vector2 offset = default, float density = 1)
+    {
+        ArgumentNullException.ThrowIfNull(vertices);
+        var points = vertices.ToArray();
+        if (points.Length < 3 || points.Any(point => !float.IsFinite(point.X) || !float.IsFinite(point.Y)) || density < 0)
+            throw new ArgumentOutOfRangeException(nameof(vertices), "A polygon needs at least three finite vertices and non-negative density.");
+        return Add(Backend.CreatePolygon(new AetherVertices(points.Select(point => Convert(point + offset))), density));
     }
 
     private PhysicsCollider Add(Fixture fixture)

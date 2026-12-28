@@ -32,6 +32,8 @@ All runtime files continue to use the `Torch` namespace. The folders describe im
 
 `TileMap` renders its cells in the world pass, loads and saves version 1 JSON, and creates a static physics body when started. Adjacent solid tiles in each row merge into one rectangle collider. Tile maps currently use their position only; rotation, scale, texture atlases, and vertical collider merging are not implemented.
 
+`IsometricProjection` maps grid coordinates to diamond-shaped world positions and reverses the mapping. `IsometricTileMap` stores elevation per cell, draws tiles in projected-depth painter order, supports world-point picking, and creates convex diamond fixtures for solid cells. It shares the regular scene, physics, input, and UI APIs. `GetNavigableNeighbors` exposes cardinal passable cells with an elevation-step limit for navigation systems. Isometric rendering currently uses flat color tiles; atlas regions, animated tiles, actor sorting relative to tile layers, and pathfinding are future work.
+
 `InputMap` maps action names to one or more keyboard keys. The UI focus manager also accepts gamepad D-pad navigation and confirm. `Scene.Scheduler` schedules one-shot and repeating callbacks on variable updates. A repeating callback fires at most once per frame after an overrun. `Logger` emits structured entries through an instance event, so applications can connect their own diagnostics sink.
 
 ## UI

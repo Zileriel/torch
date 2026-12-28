@@ -8,6 +8,39 @@ namespace Torch.Tests;
 public sealed class PhysicsTilemapTests
 {
     [Fact]
+    public void IsometricProjectionRoundTripsCoordinatesAndElevation()
+    {
+        var world = IsometricProjection.TileToWorld(4.5f, 2.5f, 64, 32, elevation: 3, elevationStep: 10);
+        var tile = IsometricProjection.WorldToTile(world, 64, 32, elevation: 3, elevationStep: 10);
+        Assert.Equal(new Vector2(4.5f, 2.5f), tile);
+    }
+
+    [Fact]
+    public void IsometricMapPicksElevatedTilesAndAddsPolygonCollision()
+    {
+        var tiles = new TileSet().Add(0, new(Color.White)).Add(1, new(Color.Red, IsSolid: true));
+        var map = new IsometricTileMap(4, 3, 64, 32, tiles, elevationStep: 8);
+        map.Transform.Position = new(-30, 12);
+        map.SetTile(2, 1, 1);
+        map.SetElevation(2, 1, 2);
+        using var data = new MemoryStream();
+        map.Save(data);
+        data.Position = 0;
+        map = IsometricTileMap.Load(data, tiles);
+        map.Transform.Position = new(-30, 12);
+        var center = map.TileToWorld(2, 1);
+        Assert.Equal((2, 1), map.PickTile(center));
+        Assert.Equal(2, map.GetElevation(2, 1));
+        Assert.False(map.IsWalkable(2, 1));
+        Assert.Equal(new[] { (1, 0), (1, 2), (0, 1) }, map.GetNavigableNeighbors(1, 1).ToArray());
+
+        using var scene = new Scene();
+        scene.Add(map);
+        scene.Start();
+        Assert.Single(scene.Physics.QueryAabb(center - new Vector2(2), center + new Vector2(2)));
+    }
+
+    [Fact]
     public void DynamicBodyCollidesAndCanBeQueried()
     {
         using var scene = new Scene();

@@ -26,11 +26,11 @@ Integrate 2D physics, collision events and queries, tilemap rendering, collision
 
 Completion: `Scene.Physics` runs fixed-step 2D simulation with body and collider APIs, queued collision notifications, AABB/raycast/point queries, and transform synchronization. `TileMap` renders and loads versioned JSON data and creates merged static collision strips. The sample is a playable top-down gem hunt.
 
-## Phase 5 — Isometric support
+## Phase 5 — Isometric support (complete)
 
 Add projection, isometric tilemaps, elevation and sorting, mouse picking, physics and navigation integration, and an example.
 
-Completion: an isometric game uses the regular engine APIs.
+Completion: `IsometricProjection` converts grid and world coordinates; `IsometricTileMap` renders elevation-aware diamonds in projected-depth order, supports JSON persistence and mouse picking, and creates solid polygon fixtures. Walkability and step-limited neighbor queries expose the grid to navigation. A separate sample moves a physics-backed player and displays picked tile coordinates and elevation.
 
 ## Phase 6 — Audio and animation
 

@@ -14,9 +14,10 @@ Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) for its window 
 ```powershell
 dotnet build Torch.slnx
 dotnet run --project samples/Sample
+dotnet run --project samples/IsometricSample
 ```
 
-Click **Start exploring**, then use WASD or the arrow keys to move around the map and collect gold gems. Use **Pause** to return to the menu. Tab and Enter navigate and activate buttons. Close the window or press Escape to exit.
+The first command runs Torch Explorer: click **Start exploring**, then use WASD or arrow keys to collect four gold gems. The isometric sample uses the same keys to move and the mouse to pick tiles. Close the window or press Escape to exit.
 
 ## Quick start
 
@@ -72,4 +73,4 @@ Add controls to the scene's screen-space canvas. Panels support absolute anchors
 
 ## Status
 
-Phases 1 through 4 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 5 are implemented as an early desktop prototype. Build and automated tests pass, and the isometric sample's raised-tile rendering and picking were checked in a native window. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

@@ -45,3 +45,19 @@ Scene.Add(map);
 ```
 
 When started in a scene, the map creates one static body and combines adjacent solid cells in each row into box fixtures. The tilemap transform's position sets the map origin. Rotation, scale, texture atlases, and vertical collider merging are not implemented yet.
+
+## Isometric projection and picking
+
+`IsometricProjection.TileToWorld` and `WorldToTile` convert between grid and world coordinates for configurable diamond dimensions and elevation. `IsometricTileMap` stores elevation independently for each cell, sorts cells by projected depth for painter rendering, and supports `PickTile(worldPosition)` for pointer hit testing. Solid cells create convex diamond fixtures through `PhysicsBody.AddPolygon`. `IsWalkable` and `GetNavigableNeighbors` expose cardinal grid neighbors while respecting solid cells and a maximum elevation step, ready for a pathfinding service.
+
+```csharp
+var map = new IsometricTileMap(12, 8, 64, 32, tiles, elevationStep: 12);
+map.SetTile(5, 3, 1);
+map.SetElevation(5, 3, 2);
+Scene.Add(map);
+
+if (map.PickTile(worldMousePosition) is { } cell)
+    Console.WriteLine($"Tile {cell.X}, {cell.Y}");
+```
+
+See `samples/IsometricSample/Program.cs` for a moving physics body, an elevated map, and mouse picking.

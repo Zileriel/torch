@@ -38,6 +38,10 @@ Added `Torch.Tilemaps` with tile sets, color rendering, versioned JSON save/load
 
 The engine and sample built with zero warnings and errors. The test suite passed all 32 tests, including physics contacts and queries and tilemap persistence/collision. The sample opened in a native window and showed the Explorer menu, map, player, gems, and HUD. The sample's Start button was exercised. The default sample output was locked by the already running Phase 3 sample, so the Phase 4 sample was built to an isolated output directory for this verification.
 
-## Next
+## Completed milestone: Phase 5 isometric support
 
-Start Phase 5 with isometric projection and tilemaps.
+Added `IsometricProjection` for tile/world conversion and `IsometricTileMap` with versioned JSON, per-cell elevation, projected-depth diamond rendering, pointer picking, and static polygon colliders for solid cells. Added `PhysicsBody.AddPolygon`, walkability and step-limited neighbor access, and a separate `IsometricSample` with keyboard movement and click-to-pick feedback.
+
+### Verification
+
+The solution builds with zero warnings and errors. All 34 tests pass, including projection round trips, elevation persistence, picking, navigable neighbors, and polygon collision. The native sample was visually inspected after the elevation-side rendering adjustment. Clicking the raised center tile updated the HUD to tile `(7, 4)` at elevation 2. The assistant closed the sample window after verification.
