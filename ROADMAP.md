@@ -1,0 +1,75 @@
+# Roadmap
+
+This is the authoritative plan. A phase is complete only when its completion criteria work in a sample, not when API types merely exist.
+
+## Phase 1 — Minimal playable engine (complete)
+
+Provide window creation, main loop, delta time, fixed updates, texture loading and creation, sprite rendering, basic transforms, camera, keyboard and mouse input, scene lifecycle, game objects, configuration, cleanup, and a small playable game.
+
+Completion: a developer can build and run a game using Torch. The sample demonstrates a moving player, camera tracking, rendered textures, and collection gameplay. Build, automated tests, and native window startup have been verified.
+
+## Phase 2 — Core engine architecture
+
+Improve scene and object architecture, hierarchical transforms, asset management and caching, serialization, prefabs, input actions, timers, scheduling, diagnostics, and automated tests.
+
+Completion: a small structured game works without major workarounds.
+
+## Phase 3 — UI foundation
+
+Build retained-mode UI, layout and input routing, useful controls, and a sample menu and HUD.
+
+Completion: a responsive interface does not require manual rendering and positioning of every element.
+
+## Phase 4 — Physics and tilemaps
+
+Integrate 2D physics, collision events and queries, tilemap rendering, collision, loading, and a playable example.
+
+Completion: a basic platformer or top-down game can be built.
+
+## Phase 5 — Isometric support
+
+Add projection, isometric tilemaps, elevation and sorting, mouse picking, physics and navigation integration, and an example.
+
+Completion: an isometric game uses the regular engine APIs.
+
+## Phase 6 — Audio and animation
+
+Add audio playback and buses, sprite and keyframe animation, animation assets, state management, and easing.
+
+Completion: games can combine animated characters, sound, music, and animated UI.
+
+## Phase 7 — Advanced rendering
+
+Add materials, shaders, render targets, particles, 2D lighting and shadows, post-processing, multiple cameras, and diagnostics.
+
+Completion: visual effects do not require replacing the rendering architecture.
+
+## Phase 8 — Advanced UI
+
+Add themes, complex layouts, virtualized lists, advanced input, data binding, custom controls, world-space UI, and animations.
+
+Completion: UI supports complex game interfaces and future editor tooling.
+
+## Phase 9 — AI and navigation
+
+Add pathfinding, navigation graphs, steering, state machines, behavior trees, debugging, and examples.
+
+Completion: common NPC behaviors can use reusable engine systems.
+
+## Phase 10 — Networking
+
+Add optional transport, connections, serialization, client-server communication, sessions, synchronization, and examples.
+
+Completion: a basic networked multiplayer game can be built.
+
+## Phase 11 — Cinematics and sequencing
+
+Add timelines, sequencers, camera and property animation, cutscenes, post-processing stacks, and timeline events.
+
+Completion: reusable cinematic sequences can be authored.
+
+## Phase 12 — Platform and tooling expansion
+
+Validate supported platforms and add publishing tools, plugins, asset pipeline improvements, profiling, editor metadata, and templates.
+
+Completion: Torch can develop and distribute games across supported targets.

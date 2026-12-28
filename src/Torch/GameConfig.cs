@@ -1,0 +1,10 @@
+namespace Torch;
+
+public sealed record GameConfig
+{
+    public string Title { get; init; } = "Torch Game";
+    public int Width { get; init; } = 960;
+    public int Height { get; init; } = 540;
+    public int TargetFramesPerSecond { get; init; } = 60;
+    public double FixedStep { get; init; } = 1.0 / 60.0;
+}
