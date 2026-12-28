@@ -14,13 +14,13 @@ Improve scene and object architecture, hierarchical transforms, asset management
 
 Completion: a small structured game works without major workarounds. The runtime now provides these foundations, and the sample uses named input actions. Scene and prefab persistence include object identity, transforms, tags, camera state, and optional custom object state.
 
-## Phase 3 — UI foundation (current)
+## Phase 3 — UI foundation (complete)
 
 Build retained-mode UI, layout and input routing, useful controls, and a sample menu and HUD.
 
-Completion: a responsive interface does not require manual rendering and positioning of every element.
+Completion: a responsive interface does not require manual rendering and positioning of every element. `Scene.UI` provides nested elements, anchors, padding, margins, sizing constraints, horizontal/vertical/grid layouts, theme colors, pointer event routing, and keyboard focus. The sample includes a responsive start/pause menu and HUD.
 
-## Phase 4 — Physics and tilemaps
+## Phase 4 — Physics and tilemaps (current)
 
 Integrate 2D physics, collision events and queries, tilemap rendering, collision, loading, and a playable example.
 

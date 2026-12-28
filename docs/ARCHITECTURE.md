@@ -26,7 +26,13 @@ All runtime files continue to use the `Torch` namespace. The folders describe im
 
 `SceneSerializer.LoadInto` merges saved objects into an existing scene and starts them immediately if that scene has started. It does not remove existing objects.
 
-`InputMap` maps action names to one or more keyboard keys. `Scene.Scheduler` schedules one-shot and repeating callbacks on variable updates. A repeating callback fires at most once per frame after an overrun. `Logger` emits structured entries through an instance event, so applications can connect their own diagnostics sink.
+`InputMap` maps action names to one or more keyboard keys. The UI focus manager also accepts gamepad D-pad navigation and confirm. `Scene.Scheduler` schedules one-shot and repeating callbacks on variable updates. A repeating callback fires at most once per frame after an overrun. `Logger` emits structured entries through an instance event, so applications can connect their own diagnostics sink.
+
+## UI
+
+`Scene.UI` is a retained, screen-space canvas drawn after world rendering and outside the scene camera. Its `UiElement` tree owns layout, visibility, enabled state, focus, and pointer routing. `UiPanel` arranges children in absolute, horizontal, vertical, or grid mode. `UiLabel`, `UiButton`, and `UiProgressBar` are built-in controls. Buttons receive bubbled pointer events and keyboard activation through the canvas focus manager.
+
+The canvas lays out against the current scene viewport. Anchors position absolute children relative to their parent; stack and grid layouts allocate available space without game code calculating each child position. `UiTheme` supplies shared control colors. Custom controls can derive from `UiElement` and draw through `UiDrawingContext`.
 
 ## Rendering and platform boundary
 
@@ -43,6 +49,7 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 - One active scene and one camera per engine run.
 - Scene membership is flat for update order even though transforms are hierarchical. Sorting and layers are not implemented.
 - Text uses the backend default font and is drawn in world space without rotation or scale.
+- UI currently supports screen-space only; clipping, scrolling, text entry, data binding, and advanced themes are later work.
 - Texture loading is synchronous and textures are explicitly owned by game code.
 - Prefabs describe one object at a time; nested prefab graphs and hot reload are not implemented.
 - Scene persistence is versioned JSON, but persistence compatibility across future schema changes is not established yet.

@@ -1,3 +1,6 @@
+using System.Numerics;
+using Torch.UI;
+
 namespace Torch;
 
 public sealed class Scene : IDisposable
@@ -7,16 +10,19 @@ public sealed class Scene : IDisposable
     private bool started;
     private bool disposed;
 
-    public Scene(Logger? logger = null, string? assetDirectory = null)
+    public Scene(Logger? logger = null, string? assetDirectory = null, int viewportWidth = 960, int viewportHeight = 540)
     {
         this.logger = logger ?? new();
         Assets = new(assetDirectory ?? Directory.GetCurrentDirectory());
+        UI = new();
+        UI.Layout(new Vector2(viewportWidth, viewportHeight));
     }
 
     public Camera Camera { get; } = new();
     public IReadOnlyList<GameObject> Objects => objects;
     public AssetCache Assets { get; }
     public Scheduler Scheduler { get; } = new();
+    public UiCanvas UI { get; }
     public Logger Logger => logger;
 
     public T Add<T>(T gameObject) where T : GameObject
@@ -75,6 +81,7 @@ public sealed class Scene : IDisposable
         foreach (var gameObject in objects.ToArray())
             if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
                 gameObject.Update(deltaTime);
+        UI.Update(deltaTime);
         Scheduler.Advance(deltaTime);
     }
 
@@ -91,6 +98,8 @@ public sealed class Scene : IDisposable
         {
             Camera.End();
         }
+        UI.Layout(new Vector2(width, height));
+        UI.Draw();
     }
 
     public void Dispose()
@@ -126,6 +135,7 @@ public sealed class Scene : IDisposable
             }
         }
         objects.Clear();
+        UI.Dispose();
         try
         {
             Assets.Dispose();

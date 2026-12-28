@@ -45,4 +45,26 @@ Register each game object type with an `ObjectRegistry` factory. `SceneSerialize
 
 Use `SceneSerializer.LoadInto(Scene, stream, registry)` to add saved objects to a live scene. It keeps existing objects and applies the saved camera state when the document contains one.
 
+## Build a menu
+
+The screen-space canvas is available as `Scene.UI`. A vertical panel can center and size its children automatically:
+
+```csharp
+var menu = Scene.UI.Root.Add(new UiPanel
+{
+    Width = 360,
+    Height = 220,
+    Anchor = UiAnchor.Center,
+    LayoutMode = UiLayoutMode.Vertical,
+    Padding = new(20),
+    Spacing = 12
+});
+
+menu.Add(new UiLabel { Text = "New Game", HorizontalAlignment = UiAlignment.Stretch });
+var start = menu.Add(new UiButton { Text = "Start", Height = 44, HorizontalAlignment = UiAlignment.Stretch });
+start.Clicked += () => menu.IsVisible = false;
+```
+
+Buttons support pointer input, Tab/arrow focus navigation, and Enter/Space activation. See the full [UI API guide](API/UI.md) and the sample menu.
+
 See `samples/Sample/Program.cs` for a complete minimal game.

@@ -29,7 +29,7 @@ public sealed class Engine
             throw new InvalidOperationException("This engine is already running.");
 
         running = true;
-        var scene = new Scene(Logger, config.AssetDirectory);
+        var scene = new Scene(Logger, config.AssetDirectory, config.Width, config.Height);
         game.Scene = scene;
         var elapsed = 0.0;
         var windowInitialized = false;

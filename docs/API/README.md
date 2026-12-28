@@ -17,3 +17,4 @@ Core types:
 - `ObjectRegistry`, `SceneSerializer`, and `Prefab` provide factory-based JSON persistence.
 - `ISceneSerializable` adds custom object state to scene and prefab data.
 - `Logger` emits structured diagnostic entries.
+- See [UI API](UI.md) for layouts, controls, input, and themes.

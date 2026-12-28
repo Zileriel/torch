@@ -19,3 +19,7 @@ JSON stores stable object type IDs and base object state. `ObjectRegistry` invok
 ## 2026-12-28 — Keep diagnostics and scheduling instance-scoped
 
 Each scene owns its scheduler and asset cache. The engine exposes an instance logger with structured events. These APIs avoid hidden process-wide state and make scene cleanup predictable.
+
+## 2026-12-28 — Keep the UI as a screen-space scene service
+
+The initial UI canvas is owned by `Scene` and rendered after the world camera ends. This keeps menu and HUD coordinates independent from world transforms while preserving the existing game-object loop. Clipping, scrolling, world-space UI, and advanced styling remain later extensions.

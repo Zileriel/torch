@@ -1,6 +1,6 @@
 # Torch
 
-Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, and diagnostics.
+Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, diagnostics, and a retained screen-space UI foundation.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ dotnet build Torch.slnx
 dotnet run --project samples/Sample
 ```
 
-Use WASD or the arrow keys to move the blue player and collect gold squares. Close the window or press Escape to exit.
+Click **Start collecting**, then use WASD or the arrow keys to move the blue player and collect gold squares. Use **Pause** to return to the menu. Tab and Enter navigate and activate buttons. Close the window or press Escape to exit.
 
 ## Quick start
 
@@ -57,6 +57,10 @@ var enemy = prefab.Instantiate(Scene);
 
 Implement `ISceneSerializable` on game objects that need to save custom state. The registered factory provides dependencies such as textures when loading.
 
+## UI
+
+Add controls to the scene's screen-space canvas. Panels support absolute anchors, horizontal and vertical stacks, and grids. Automatic sizing, min/max sizes, padding, margins, alignment, buttons, keyboard focus, and pointer events are included. See [UI API](docs/API/UI.md).
+
 ## Documentation
 
 - [Getting started](docs/GETTING_STARTED.md)
@@ -68,4 +72,4 @@ Implement `ISceneSerializable` on game objects that need to save custom state. T
 
 ## Status
 
-Phases 1 and 2 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. A full interactive play session and execution on Linux or macOS have not been verified. See the roadmap for remaining work.
+Phases 1 through 3 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. A full interactive play session and execution on Linux or macOS have not been verified. See the roadmap for remaining work.
