@@ -1,13 +1,13 @@
 # Torch
 
-Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, diagnostics, and a retained screen-space UI foundation.
+Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, diagnostics, retained screen-space UI, 2D physics, and tilemaps.
 
 ## Requirements
 
 - .NET 10 SDK
 - Windows, Linux, or macOS desktop for the sample window
 
-Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) as its window and rendering implementation. Game code uses Torch types and does not call raylib directly.
+Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) for its window and rendering implementation and [Aether.Physics2D](https://www.nuget.org/packages/Aether.Physics2D) for managed 2D physics. Game code uses Torch types and does not call either backend directly.
 
 ## Build and run
 
@@ -16,7 +16,7 @@ dotnet build Torch.slnx
 dotnet run --project samples/Sample
 ```
 
-Click **Start collecting**, then use WASD or the arrow keys to move the blue player and collect gold squares. Use **Pause** to return to the menu. Tab and Enter navigate and activate buttons. Close the window or press Escape to exit.
+Click **Start exploring**, then use WASD or the arrow keys to move around the map and collect gold gems. Use **Pause** to return to the menu. Tab and Enter navigate and activate buttons. Close the window or press Escape to exit.
 
 ## Quick start
 
@@ -72,4 +72,4 @@ Add controls to the scene's screen-space canvas. Panels support absolute anchors
 
 ## Status
 
-Phases 1 through 3 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. A full interactive play session and execution on Linux or macOS have not been verified. See the roadmap for remaining work.
+Phases 1 through 4 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

@@ -20,11 +20,11 @@ Build retained-mode UI, layout and input routing, useful controls, and a sample 
 
 Completion: a responsive interface does not require manual rendering and positioning of every element. `Scene.UI` provides nested elements, anchors, padding, margins, sizing constraints, horizontal/vertical/grid layouts, theme colors, pointer event routing, and keyboard focus. The sample includes a responsive start/pause menu and HUD.
 
-## Phase 4 — Physics and tilemaps (current)
+## Phase 4 — Physics and tilemaps (complete)
 
 Integrate 2D physics, collision events and queries, tilemap rendering, collision, loading, and a playable example.
 
-Completion: a basic platformer or top-down game can be built.
+Completion: `Scene.Physics` runs fixed-step 2D simulation with body and collider APIs, queued collision notifications, AABB/raycast/point queries, and transform synchronization. `TileMap` renders and loads versioned JSON data and creates merged static collision strips. The sample is a playable top-down gem hunt.
 
 ## Phase 5 — Isometric support
 

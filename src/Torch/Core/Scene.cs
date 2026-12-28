@@ -1,4 +1,5 @@
 using System.Numerics;
+using Torch.Physics;
 using Torch.UI;
 
 namespace Torch;
@@ -15,6 +16,7 @@ public sealed class Scene : IDisposable
         this.logger = logger ?? new();
         Assets = new(assetDirectory ?? Directory.GetCurrentDirectory());
         UI = new();
+        Physics = new();
         UI.Layout(new Vector2(viewportWidth, viewportHeight));
     }
 
@@ -23,6 +25,7 @@ public sealed class Scene : IDisposable
     public AssetCache Assets { get; }
     public Scheduler Scheduler { get; } = new();
     public UiCanvas UI { get; }
+    public PhysicsWorld Physics { get; }
     public Logger Logger => logger;
 
     public T Add<T>(T gameObject) where T : GameObject
@@ -41,6 +44,7 @@ public sealed class Scene : IDisposable
         gameObject.Transform.DetachChildrenPreservingWorld();
         gameObject.Transform.DetachFromParentPreservingWorld();
         objects.Remove(gameObject);
+        Physics.RemoveOwner(gameObject);
         logger.Trace($"Removed game object '{gameObject.Name}'.");
         try
         {
@@ -74,6 +78,7 @@ public sealed class Scene : IDisposable
         foreach (var gameObject in objects.ToArray())
             if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
                 gameObject.FixedUpdate(deltaTime);
+        Physics.Step(deltaTime);
     }
 
     internal void Update(float deltaTime)
@@ -136,6 +141,7 @@ public sealed class Scene : IDisposable
         }
         objects.Clear();
         UI.Dispose();
+        Physics.Dispose();
         try
         {
             Assets.Dispose();

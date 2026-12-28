@@ -28,6 +28,16 @@ Added `Scene.UI`, a retained screen-space element tree with absolute anchors, ho
 - UI has no clipping, scrolling, text input, data binding, analog-stick navigation, or screen DPI scaling yet.
 - Packaging, editor, physics, audio, and navigation are not present.
 
+## Completed milestone: Phase 4 physics and tilemaps
+
+Added Aether.Physics2D 2.2.0 behind the `Torch.Physics` API. `Scene.Physics` advances after object fixed updates, synchronizes dynamic bodies with transforms, removes bodies with their owners, queues contact notifications until after the backend step, and exposes AABB, raycast, and point queries. Bodies support static, kinematic, and dynamic types with circle and box colliders.
+
+Added `Torch.Tilemaps` with tile sets, color rendering, versioned JSON save/load, and merged horizontal static collision runs. Replaced the collector with Torch Explorer, a top-down gem hunt using a loaded map, walls, sensor contacts, and the retained menu/HUD.
+
+### Verification
+
+The engine and sample built with zero warnings and errors. The test suite passed all 32 tests, including physics contacts and queries and tilemap persistence/collision. The sample opened in a native window and showed the Explorer menu, map, player, gems, and HUD. The sample's Start button was exercised. The default sample output was locked by the already running Phase 3 sample, so the Phase 4 sample was built to an isolated output directory for this verification.
+
 ## Next
 
-Start Phase 4 with 2D physics, tilemaps, collision queries, and a playable example.
+Start Phase 5 with isometric projection and tilemaps.

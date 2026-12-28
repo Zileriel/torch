@@ -9,6 +9,8 @@
 - `Serialization/` contains object registration, scene persistence, and prefabs.
 - `Timing/` contains scheduled callbacks.
 - `Diagnostics/` contains structured logging.
+- `Physics/` provides fixed-step bodies, colliders, events, and scene queries through the managed Aether.Physics2D backend.
+- `Tilemaps/` provides color tile definitions and versioned tilemap data with static collision generation.
 
 All runtime files continue to use the `Torch` namespace. The folders describe implementation areas without introducing namespace churn.
 
@@ -25,6 +27,10 @@ All runtime files continue to use the `Torch` namespace. The folders describe im
 `ObjectRegistry` maps stable type IDs to factories. `SceneSerializer` saves object type IDs, base object state, transform hierarchy, tags, and camera state as versioned JSON. `ISceneSerializable` lets game objects save their own JSON state. Factories supply dependencies during loading. `Prefab` is a reusable single-object definition that can be saved as JSON and instantiated through the same registry.
 
 `SceneSerializer.LoadInto` merges saved objects into an existing scene and starts them immediately if that scene has started. It does not remove existing objects.
+
+`Scene.Physics` runs after game-object fixed updates using the engine's fixed delta. Dynamic bodies write position and rotation back to their owner transform; static and kinematic bodies read the transform before stepping. Contact notifications are queued while Aether is locked and dispatched after the step. Bodies are removed when their owners leave the scene. The public API uses `System.Numerics.Vector2` and Torch-owned body, collider, contact, and hit types.
+
+`TileMap` renders its cells in the world pass, loads and saves version 1 JSON, and creates a static physics body when started. Adjacent solid tiles in each row merge into one rectangle collider. Tile maps currently use their position only; rotation, scale, texture atlases, and vertical collider merging are not implemented.
 
 `InputMap` maps action names to one or more keyboard keys. The UI focus manager also accepts gamepad D-pad navigation and confirm. `Scene.Scheduler` schedules one-shot and repeating callbacks on variable updates. A repeating callback fires at most once per frame after an overrun. `Logger` emits structured entries through an instance event, so applications can connect their own diagnostics sink.
 
@@ -55,5 +61,6 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 - Scene persistence is versioned JSON, but persistence compatibility across future schema changes is not established yet.
 - Input maps currently bind keyboard keys only; mouse and gamepad action bindings are future work.
 - Timers advance on rendered frames and do not provide deterministic fixed-step scheduling.
+- Physics has box and circle fixtures, AABB/raycast/point queries, and collision groups; joints, continuous gameplay controls, and editor tooling are not exposed yet.
 - Hierarchical non-uniform scale combined with rotation can introduce shear; sprite rendering approximates the resulting matrix because the backend draw API takes position, rotation, and scale.
 - Raylib is a replaceable implementation detail in the assembly boundary, but only that backend is implemented today.

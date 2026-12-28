@@ -9,7 +9,7 @@ dotnet restore Torch.slnx
 dotnet run --project samples/Sample
 ```
 
-The sample opens a desktop window. Move the blue square with WASD or arrow keys and collect the gold squares. Escape or the window close button exits.
+The sample opens a desktop window. Click Start exploring, then move the blue player with WASD or arrow keys and collect four gold gems. Escape or the window close button exits.
 
 ## Make a game
 
@@ -68,3 +68,5 @@ start.Clicked += () => menu.IsVisible = false;
 Buttons support pointer input, Tab/arrow focus navigation, and Enter/Space activation. See the full [UI API guide](API/UI.md) and the sample menu.
 
 See `samples/Sample/Program.cs` for a complete minimal game.
+
+For body setup, contacts, and world queries, see [Physics and tilemaps](API/PHYSICS_TILEMAPS.md). The same guide covers tile set definitions and loading map JSON.
