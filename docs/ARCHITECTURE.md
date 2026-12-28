@@ -1,5 +1,17 @@
 # Architecture
 
+## Source layout
+
+- `Core/` contains the engine loop, scene, objects, configuration, and transforms.
+- `Assets/` contains textures and the scene-owned asset cache.
+- `Rendering/` contains the camera and built-in visual objects.
+- `Input/` contains direct input polling and action maps.
+- `Serialization/` contains object registration, scene persistence, and prefabs.
+- `Timing/` contains scheduled callbacks.
+- `Diagnostics/` contains structured logging.
+
+All runtime files continue to use the `Torch` namespace. The folders describe implementation areas without introducing namespace churn.
+
 ## Runtime shape
 
 `Engine` owns the native window and frame loop. It creates one `Scene` for a run, invokes the game's start hook, advances fixed updates from an accumulator, runs variable updates, and draws the scene. The native window is closed in a `finally` path.
