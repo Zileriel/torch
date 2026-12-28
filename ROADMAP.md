@@ -8,13 +8,13 @@ Provide window creation, main loop, delta time, fixed updates, texture loading a
 
 Completion: a developer can build and run a game using Torch. The sample demonstrates a moving player, camera tracking, rendered textures, and collection gameplay. Build, automated tests, and native window startup have been verified.
 
-## Phase 2 — Core engine architecture
+## Phase 2 — Core engine architecture (complete)
 
 Improve scene and object architecture, hierarchical transforms, asset management and caching, serialization, prefabs, input actions, timers, scheduling, diagnostics, and automated tests.
 
-Completion: a small structured game works without major workarounds.
+Completion: a small structured game works without major workarounds. The runtime now provides these foundations, and the sample uses named input actions. Scene and prefab persistence include object identity, transforms, tags, camera state, and optional custom object state.
 
-## Phase 3 — UI foundation
+## Phase 3 — UI foundation (current)
 
 Build retained-mode UI, layout and input routing, useful controls, and a sample menu and HUD.
 

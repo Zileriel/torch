@@ -6,7 +6,7 @@ namespace Torch;
 public sealed class Text : GameObject
 {
     public string Value { get; set; } = string.Empty;
-    public Vector2 Position { get; set; }
+    public Vector2 Position { get => Transform.Position; set => Transform.Position = value; }
     public int FontSize { get; set; } = 20;
     public Color Tint { get; set; } = Color.White;
 

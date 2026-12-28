@@ -22,4 +22,27 @@ new Engine(new GameConfig { Title = "My Game", Width = 1280, Height = 720 })
 
 Add game objects to `Scene`. Override `OnUpdate(float deltaTime)` for frame-based behavior or `OnFixedUpdate(float deltaTime)` for fixed-step simulation. Textures are disposable and must stay alive while sprites use them.
 
+## Transforms and scene lifetime
+
+Each object has a `Transform` with local position, rotation, scale, and an optional parent. `Transform.Position` reads and writes world position. Add an object tree with one call:
+
+```csharp
+var group = new Actor { Name = "group" };
+var child = new Actor { Name = "child" };
+child.Transform.SetParent(group.Transform);
+Scene.Add(group);
+```
+
+Removing or disposing a scene object stops and disposes it. Removing a parent detaches its children and preserves their world transforms where possible. Scene disposal also releases textures in `Scene.Assets`.
+
+## Assets, input, and timers
+
+`Scene.Assets.LoadTexture("player.png")` resolves the path under `GameConfig.AssetDirectory`, caches it for the scene, and releases it on scene disposal. `InputMap` lets game code bind multiple keys to action names. `Scene.Scheduler.Schedule(seconds, callback, repeat: true)` schedules callbacks; keep its returned handle to cancel a timer.
+
+## Save scenes and prefabs
+
+Register each game object type with an `ObjectRegistry` factory. `SceneSerializer.Save` and `SceneSerializer.Load` persist scene structure as versioned JSON. Implement `ISceneSerializable` to persist custom object state. `Prefab` saves one registered object definition and creates configured instances in a scene.
+
+Use `SceneSerializer.LoadInto(Scene, stream, registry)` to add saved objects to a live scene. It keeps existing objects and applies the saved camera state when the document contains one.
+
 See `samples/Sample/Program.cs` for a complete minimal game.

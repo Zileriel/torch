@@ -11,6 +11,7 @@ sealed class CollectorGame : Game
     private Player player = null!;
     private Gem gem = null!;
     private Text scoreText = null!;
+    private readonly InputMap input = new();
     private int score;
 
     protected override void OnStart()
@@ -23,7 +24,15 @@ sealed class CollectorGame : Game
             FontSize = 24,
             Value = "Collect the gold squares  |  WASD / arrows"
         });
-        player = Scene.Add(new Player(playerTexture, position => scoreText.Position = position + new Vector2(-440, -245)));
+        input.Bind("move-left", Key.A);
+        input.Bind("move-left", Key.Left);
+        input.Bind("move-right", Key.D);
+        input.Bind("move-right", Key.Right);
+        input.Bind("move-up", Key.W);
+        input.Bind("move-up", Key.Up);
+        input.Bind("move-down", Key.S);
+        input.Bind("move-down", Key.Down);
+        player = Scene.Add(new Player(playerTexture, input, position => scoreText.Position = position + new Vector2(-440, -245)));
         gem = Scene.Add(new Gem(gemTexture, () => player.Position, () =>
         {
             score++;
@@ -38,7 +47,7 @@ sealed class CollectorGame : Game
         gemTexture.Dispose();
     }
 
-    private sealed class Player(Texture texture, Action<Vector2> moveHud) : GameObject
+    private sealed class Player(Texture texture, InputMap input, Action<Vector2> moveHud) : GameObject
     {
         private readonly Sprite sprite = new(texture);
         public Vector2 Position { get; private set; }
@@ -48,8 +57,8 @@ sealed class CollectorGame : Game
         protected override void OnUpdate(float deltaTime)
         {
             var direction = new Vector2(
-                (Input.IsDown(Key.D) || Input.IsDown(Key.Right) ? 1 : 0) - (Input.IsDown(Key.A) || Input.IsDown(Key.Left) ? 1 : 0),
-                (Input.IsDown(Key.S) || Input.IsDown(Key.Down) ? 1 : 0) - (Input.IsDown(Key.W) || Input.IsDown(Key.Up) ? 1 : 0));
+                (input.IsDown("move-right") ? 1 : 0) - (input.IsDown("move-left") ? 1 : 0),
+                (input.IsDown("move-down") ? 1 : 0) - (input.IsDown("move-up") ? 1 : 0));
             if (direction.LengthSquared() > 0)
                 direction = Vector2.Normalize(direction);
             Position += direction * 220 * deltaTime;

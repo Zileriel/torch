@@ -10,3 +10,10 @@ Core types:
 - `GameObject` provides update and draw lifecycle hooks.
 - `Sprite`, `Text`, and `Texture` provide the initial rendering surface.
 - `Input` polls the initial keyboard and mouse controls.
+- `InputMap` maps action names to rebindable keyboard keys.
+- `Transform` composes local and parent transforms.
+- `AssetCache` owns scene-scoped texture cache entries.
+- `Scheduler` manages cancellable one-shot and repeating timers.
+- `ObjectRegistry`, `SceneSerializer`, and `Prefab` provide factory-based JSON persistence.
+- `ISceneSerializable` adds custom object state to scene and prefab data.
+- `Logger` emits structured diagnostic entries.

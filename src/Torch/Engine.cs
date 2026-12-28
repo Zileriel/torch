@@ -7,16 +7,20 @@ public sealed class Engine
     private readonly GameConfig config;
     private bool running;
 
-    public Engine(GameConfig? config = null)
+    public Engine(GameConfig? config = null, Logger? logger = null)
     {
         this.config = config ?? new();
+        Logger = logger ?? new();
         if (this.config.Width <= 0 || this.config.Height <= 0)
             throw new ArgumentOutOfRangeException(nameof(config), "Window dimensions must be positive.");
         if (this.config.TargetFramesPerSecond <= 0)
             throw new ArgumentOutOfRangeException(nameof(config), "Target frame rate must be positive.");
         if (!double.IsFinite(this.config.FixedStep) || this.config.FixedStep <= 0)
             throw new ArgumentOutOfRangeException(nameof(config), "Fixed step must be positive.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(this.config.AssetDirectory);
     }
+
+    public Logger Logger { get; }
 
     public void Run(Game game)
     {
@@ -25,7 +29,7 @@ public sealed class Engine
             throw new InvalidOperationException("This engine is already running.");
 
         running = true;
-        var scene = new Scene();
+        var scene = new Scene(Logger, config.AssetDirectory);
         game.Scene = scene;
         var elapsed = 0.0;
         var windowInitialized = false;
@@ -34,6 +38,7 @@ public sealed class Engine
             Raylib.InitWindow(config.Width, config.Height, config.Title);
             windowInitialized = true;
             Raylib.SetTargetFPS(config.TargetFramesPerSecond);
+            Logger.Information($"Started game '{config.Title}'.");
             game.Start();
             scene.Start();
             while (!Raylib.WindowShouldClose())
@@ -57,20 +62,33 @@ public sealed class Engine
         {
             try
             {
-                game.Stop();
+                scene.Dispose();
             }
             finally
             {
                 try
                 {
-                    scene.Dispose();
-                    game.Scene = null!;
+                    try
+                    {
+                        game.Stop();
+                    }
+                    finally
+                    {
+                        game.Scene = null!;
+                    }
                 }
                 finally
                 {
-                    if (windowInitialized)
-                        Raylib.CloseWindow();
-                    running = false;
+                    try
+                    {
+                        if (windowInitialized)
+                            Raylib.CloseWindow();
+                        Logger.Information($"Stopped game '{config.Title}'.");
+                    }
+                    finally
+                    {
+                        running = false;
+                    }
                 }
             }
         }

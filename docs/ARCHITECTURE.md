@@ -6,7 +6,15 @@
 
 `Game` is the entry point for game-specific startup and shutdown. It receives the active scene during `OnStart`. A scene owns its game-object membership and camera. Objects can be added during startup or later; additions to a started scene start immediately. Scene update passes use snapshots so objects can be added while updating.
 
-`GameObject` exposes start, fixed update, variable update, draw, and disposal hooks. `Sprite` and `Text` are initial built-in objects. `Sprite` references a separately owned `Texture`; games dispose textures they create after the scene has stopped using them.
+`GameObject` exposes start, stop, fixed update, variable update, draw, and disposal hooks. It owns a `Transform`, name, enabled state, and tags. `Scene` owns a flat update list plus a parent-child transform tree. Adding any node adds its unattached ancestors and descendants to the scene. Removing a node detaches its children and disposes it; direct object disposal removes it from its scene.
+
+`Sprite` and `Text` are built-in objects. Sprites use the composed world transform; text uses world position and remains upright. A sprite references a separately owned `Texture`. `Scene.Assets` caches disk textures by resolved path and disposes them with the scene. Generated textures remain caller-owned.
+
+`ObjectRegistry` maps stable type IDs to factories. `SceneSerializer` saves object type IDs, base object state, transform hierarchy, tags, and camera state as versioned JSON. `ISceneSerializable` lets game objects save their own JSON state. Factories supply dependencies during loading. `Prefab` is a reusable single-object definition that can be saved as JSON and instantiated through the same registry.
+
+`SceneSerializer.LoadInto` merges saved objects into an existing scene and starts them immediately if that scene has started. It does not remove existing objects.
+
+`InputMap` maps action names to one or more keyboard keys. `Scene.Scheduler` schedules one-shot and repeating callbacks on variable updates. A repeating callback fires at most once per frame after an overrun. `Logger` emits structured entries through an instance event, so applications can connect their own diagnostics sink.
 
 ## Rendering and platform boundary
 
@@ -21,7 +29,12 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 ## Current boundaries
 
 - One active scene and one camera per engine run.
-- Scene membership is flat; hierarchical transforms and removal are not implemented yet.
-- Text uses the backend default font and is drawn in world space.
+- Scene membership is flat for update order even though transforms are hierarchical. Sorting and layers are not implemented.
+- Text uses the backend default font and is drawn in world space without rotation or scale.
 - Texture loading is synchronous and textures are explicitly owned by game code.
+- Prefabs describe one object at a time; nested prefab graphs and hot reload are not implemented.
+- Scene persistence is versioned JSON, but persistence compatibility across future schema changes is not established yet.
+- Input maps currently bind keyboard keys only; mouse and gamepad action bindings are future work.
+- Timers advance on rendered frames and do not provide deterministic fixed-step scheduling.
+- Hierarchical non-uniform scale combined with rotation can introduce shear; sprite rendering approximates the resulting matrix because the backend draw API takes position, rotation, and scale.
 - Raylib is a replaceable implementation detail in the assembly boundary, but only that backend is implemented today.

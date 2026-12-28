@@ -11,3 +11,11 @@ The initial scene uses a flat list of `GameObject` instances with focused lifecy
 ## 2026-12-28 — Use System.Numerics for vectors
 
 `Vector2` is already available in .NET and provides the operations needed by the first camera and movement examples without a Torch-specific duplicate type.
+
+## 2026-12-28 — Use registered factories for scene and prefab loading
+
+JSON stores stable object type IDs and base object state. `ObjectRegistry` invokes game-provided factories during load so dependencies such as textures and services remain under application control. `ISceneSerializable` handles custom state without requiring a global type registry or reflection-based construction.
+
+## 2026-12-28 — Keep diagnostics and scheduling instance-scoped
+
+Each scene owns its scheduler and asset cache. The engine exposes an instance logger with structured events. These APIs avoid hidden process-wide state and make scene cleanup predictable.

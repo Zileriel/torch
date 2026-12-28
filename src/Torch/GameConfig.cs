@@ -7,4 +7,5 @@ public sealed record GameConfig
     public int Height { get; init; } = 540;
     public int TargetFramesPerSecond { get; init; } = 60;
     public double FixedStep { get; init; } = 1.0 / 60.0;
+    public string AssetDirectory { get; init; } = "assets";
 }

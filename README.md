@@ -1,6 +1,6 @@
 # Torch
 
-Torch is an early stage, C# only 2D game engine. The initial runtime provides a desktop window, variable and fixed updates, game objects, scenes, textures, sprites, a 2D camera, and keyboard and mouse input.
+Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, and diagnostics.
 
 ## Requirements
 
@@ -28,16 +28,34 @@ new Engine(new GameConfig { Title = "My Game" }).Run(new MyGame());
 
 sealed class MyGame : Game
 {
+    private Texture image = null!;
+
     protected override void OnStart()
     {
-        var image = Texture.Solid(32, 32, Color.Gold);
-        var sprite = Scene.Add(new Sprite(image) { Position = new Vector2(100, 100) });
+        image = Texture.Solid(32, 32, Color.Gold);
+        Scene.Add(new Sprite(image) { Position = new Vector2(100, 100) });
         Scene.Camera.Zoom = 1.5f;
     }
+
+    protected override void OnStop() => image.Dispose();
 }
 ```
 
-The game owns textures it creates and should dispose them in `OnStop`. The sample demonstrates this lifetime.
+The game owns textures it creates and should dispose them in `OnStop`. For files, `Scene.Assets.LoadTexture("player.png")` resolves under `GameConfig.AssetDirectory`, caches by full path, and releases cached textures when the scene ends.
+
+## Structured objects
+
+Register object factories to save and load scenes or create reusable prefabs:
+
+```csharp
+var types = new ObjectRegistry();
+types.Register("actor", () => new Actor());
+
+var prefab = new Prefab(types, "actor") { Name = "enemy" };
+var enemy = prefab.Instantiate(Scene);
+```
+
+Implement `ISceneSerializable` on game objects that need to save custom state. The registered factory provides dependencies such as textures when loading.
 
 ## Documentation
 
@@ -50,4 +68,4 @@ The game owns textures it creates and should dispose them in `OnStop`. The sampl
 
 ## Status
 
-Phase 1 is implemented as an early desktop prototype. The sample and source build are the verification target. Cross-platform execution, a standalone test suite, asset importing, and the broader roadmap remain future work.
+Phases 1 and 2 are implemented as an early desktop prototype. Build and automated tests pass, and the sample opens a native window. A full interactive play session and execution on Linux or macOS have not been verified. See the roadmap for remaining work.
