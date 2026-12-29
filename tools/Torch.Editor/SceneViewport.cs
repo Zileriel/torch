@@ -29,6 +29,7 @@ public sealed class SceneViewport : FrameworkElement
     public string Tool { get; set; } = "Move";
     public bool ShowGrid { get; set; } = true;
     public bool Snap { get; set; } = true;
+    internal string ActiveLayer { get; set; } = "All";
     public string Overlay { get; set; } = "Normal";
     public event Action<int?>? SelectionChanged;
     public event Action? Changed;
@@ -44,7 +45,7 @@ public sealed class SceneViewport : FrameworkElement
     private double Scale => Math.Max(.05, Math.Min((ActualWidth - 44) / 960, (ActualHeight - 80) / 520)) * zoom;
     private Point Center => new(ActualWidth / 2 + pan.X - centerWorld.X * Scale,
         ActualHeight / 2 + 12 + pan.Y - centerWorld.Y * Scale);
-    private Point ToWorld(Point p) => new((p.X - Center.X) / Scale, (p.Y - Center.Y) / Scale);
+    internal Point ToWorld(Point p) => new((p.X - Center.X) / Scale, (p.Y - Center.Y) / Scale);
     public void Frame(bool selection = false)
     {
         autoFrame = !selection;
@@ -149,13 +150,16 @@ public sealed class SceneViewport : FrameworkElement
                 var relative = Path.GetRelativePath(AssetRoot, full);
                 if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && File.Exists(full))
                 {
-                    var imageKey = full + "/" + File.GetLastWriteTimeUtc(full).Ticks + "/" + size[0] + "/" + size[1];
+                    var imageKey = state?["source"]?.ToString() + "/" + full + "/" + File.GetLastWriteTimeUtc(full).Ticks + "/" + size[0] + "/" + size[1];
                     if (art.TryGetValue(imageKey, out var imageCached)) return imageCached;
                     var bitmap = new BitmapImage();
-                    bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.BeginInit(); bitmap.CreateOptions=BitmapCreateOptions.IgnoreImageCache; bitmap.CacheOption = BitmapCacheOption.OnLoad;
                     bitmap.UriSource = new Uri(full); bitmap.EndInit(); bitmap.Freeze();
+                    BitmapSource src=bitmap;
+                    if(state?["source"] is JsonArray offset)
+                        src=new CroppedBitmap(bitmap,new Int32Rect((int)Num(offset[0]),(int)Num(offset[1]),(int)size[0],(int)size[1]));
                     var imageGroup = new DrawingGroup();
-                    using (var context = imageGroup.Open()) context.DrawImage(bitmap, new(0, 0, size[0], size[1]));
+                    using (var context = imageGroup.Open()) context.DrawImage(src, new(0, 0, size[0], size[1]));
                     imageGroup.Freeze(); art[imageKey] = imageGroup; return imageGroup;
                 }
             }
@@ -241,6 +245,7 @@ public sealed class SceneViewport : FrameworkElement
                      .OrderByDescending(o => o["renderLayer"]?.GetValue<int>() ?? 0)
                      .ThenByDescending(o => o["drawOrder"]?.GetValue<int>() ?? 0))
         {
+            if (ActiveLayer!="All" && SceneDocument.LayerOf(obj)!=ActiveLayer) continue;
             var matrix = World(obj);
             if (!matrix.HasInverse) continue;
             matrix.Invert();
@@ -262,6 +267,7 @@ public sealed class SceneViewport : FrameworkElement
     }
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
+        if(e.Handled) return;
         Focus();
         last = start = e.GetPosition(this);
         if (e.ChangedButton is WpfMouseButton.Middle or WpfMouseButton.Right)

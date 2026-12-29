@@ -24,14 +24,16 @@ internal sealed class CourtyardRuntime(string scenePath) : Game
         registry.Register("courtyard.tree", () => new Tree());
         registry.Register("courtyard.crate", () => new Crate());
         registry.Register("courtyard.actor", () => new Actor());
-        registry.Register("editor.shape", () => new Shape());
+        registry.Register("editor.shape", () => new Shape(this));
         using var stream = File.OpenRead(scenePath);
         SceneSerializer.LoadInto(Scene, stream, registry);
         Scene.Logger.Information("Courtyard loaded. Move the explorer with WASD or arrow keys.");
     }
 
-    private abstract class ArtObject(string defaultKind) : GameObject, ISceneSerializable
+    private abstract class ArtObject(string defaultKind,CourtyardRuntime? owner=null) : GameObject, ISceneSerializable
     {
+        private Texture2D? sprite;
+        private Rectangle region;
         private string kind = defaultKind;
         private Vector2 size = new(32, 32);
         private int seed = 1;
@@ -42,6 +44,15 @@ internal sealed class CourtyardRuntime(string scenePath) : Game
             if (state.TryGetProperty("kind", out var k)) kind = k.GetString() ?? kind;
             if (state.TryGetProperty("size", out var s)) size = new(s[0].GetSingle(), s[1].GetSingle());
             if (state.TryGetProperty("seed", out var n)) seed = n.GetInt32();
+            if(owner!=null && state.TryGetProperty("texture",out var file) && file.ValueKind==JsonValueKind.String &&
+                owner.LoadSprite(file.GetString()!) is {} texture)
+            {
+                sprite=texture;
+                region=state.TryGetProperty("source",out var offset)
+                    ? new Rectangle(offset[0].GetSingle(),offset[1].GetSingle(),size.X,size.Y)
+                    : new Rectangle(0,0,texture.Width,texture.Height);
+                return;
+            }
             drawing = PixelArt.Build(kind, Math.Clamp(size.X, 1, 2000), Math.Clamp(size.Y, 1, 2000), seed);
         }
         protected override void OnDraw()
@@ -50,6 +61,11 @@ internal sealed class CourtyardRuntime(string scenePath) : Game
             var sx = MathF.Sqrt(m.M11 * m.M11 + m.M12 * m.M12);
             var sy = MathF.Sqrt(m.M21 * m.M21 + m.M22 * m.M22);
             var rotation = MathF.Atan2(m.M12, m.M11) * 180 / MathF.PI;
+            if(sprite is {} texture)
+            {
+                Raylib.DrawTexturePro(texture,region,new Rectangle(m.M31,m.M32,size.X*sx,size.Y*sy),Vector2.Zero,rotation,new Raylib_cs.Color(255,255,255,255));
+                return;
+            }
             foreach (var r in drawing)
             {
                 if (r.Width <= 0 || r.Height <= 0) continue;
@@ -64,7 +80,24 @@ internal sealed class CourtyardRuntime(string scenePath) : Game
     private sealed class Building() : ArtObject("building");
     private sealed class Tree() : ArtObject("tree");
     private sealed class Crate() : ArtObject("crate");
-    private sealed class Shape() : ArtObject("shape");
+    private readonly Dictionary<string, Texture2D> textures = new();
+    protected override void OnStop()
+    {
+        foreach(var texture in textures.Values) Raylib.UnloadTexture(texture);
+        textures.Clear();
+    }
+    private Texture2D? LoadSprite(string name)
+    {
+        if(textures.TryGetValue(name,out var cached)) return cached;
+        var root=Path.GetDirectoryName(Path.GetFullPath(scenePath))!;
+        var full=Path.GetFullPath(Path.Combine(root,name));
+        var relative=Path.GetRelativePath(root,full);
+        if(Path.IsPathRooted(relative)||relative.StartsWith(".."+Path.DirectorySeparatorChar)||!File.Exists(full)) return null;
+        var texture=Raylib.LoadTexture(full);
+        if(texture.Width<=0) return null;
+        textures[name]=texture; return texture;
+    }
+    private sealed class Shape(CourtyardRuntime game) : ArtObject("shape",game);
     private sealed class Actor() : ArtObject("actor")
     {
         protected override void OnUpdate(float deltaTime)

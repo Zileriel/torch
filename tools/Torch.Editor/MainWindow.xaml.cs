@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         Viewport.ViewChanged += value => ViewportStatus.Text = value;
         SnapToggle.Checked += (_, _) => Viewport.Snap = true;
         SnapToggle.Unchecked += (_, _) => Viewport.Snap = false;
+        InitializePlacement();
         BuildScenePanel();
         BuildInspectorPanel();
         LeftSlot.Content = scenePanel;
@@ -52,6 +53,7 @@ public partial class MainWindow : Window
         var header = PanelHeader(Header("Scene tree", group, add));
         MakeDockable(header, "Scene tree");
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
+        DockPanel.SetDock(layerBar,Dock.Top); panel.Children.Add(layerBar);
         hierarchySearch.ToolTip = "Filter scene objects";
         hierarchySearch.Margin = new(0);
         hierarchySearch.Padding = new(28, 6, 8, 6);
@@ -119,7 +121,7 @@ public partial class MainWindow : Window
             title.Margin = new(9, 6, 0, 6);
             hierarchy.Items.Add(new TreeRow(-1, title));
             var filter = hierarchySearch.Text.Trim();
-            var objects = document.Objects.OfType<JsonObject>().ToArray();
+            var objects = document.Objects.OfType<JsonObject>().Where(o=>layer=="All" || SceneDocument.LayerOf(o)==layer).ToArray();
             var visibleIds = new HashSet<int>();
             if (filter.Length > 0)
             {
@@ -281,6 +283,7 @@ public partial class MainWindow : Window
         var enabled = new CheckBox { Content = "Enabled", IsChecked = obj["enabled"]?.GetValue<bool>() ?? true };
         enabled.Click += (_, _) => Change(() => document.Set(id, "enabled", JsonValue.Create(enabled.IsChecked == true)));
         inspector.Children.Add(enabled);
+        if(SceneDocument.LayerOf(obj)!="Instances") inspector.Children.Add(Text(SceneDocument.LayerOf(obj)+"  ·  "+obj["state"]?["resource"],11,"#A6B4C7"));
         Section(inspector, "OBJECT");
         Field("Name", obj["name"]?.GetValue<string>() ?? "", value => document.Set(id, "name", JsonValue.Create(value)));
         Field("Type ID", obj["type"]?.GetValue<string>() ?? "", value =>
@@ -415,6 +418,7 @@ public partial class MainWindow : Window
     }
     private void AddObject()
     {
+        if(layer is not ("All" or "Instances")) { Status.Text="Add objects on the Instances layer."; return; }
         activeAsset = null;
         selected = document.Add("New object", "editor.shape");
         Refresh();
@@ -471,6 +475,7 @@ public partial class MainWindow : Window
     }
     private void SetDocument(SceneDocument doc, string root)
     {
+        brushAsset=null; layer="All"; UpdateLayers();
         collapsed.Clear(); collapsedGroups.Clear(); seenAutomaticGroups.Clear();
         document = doc; projectRoot = root; selected = null; activeAsset = null; CenterTabs.SelectedIndex = 0;
         Viewport.AssetRoot = root; Viewport.Document = doc; Viewport.Frame();
@@ -588,6 +593,7 @@ public partial class MainWindow : Window
     private void ToolsMenu(object sender, RoutedEventArgs e) => Popup(sender, ["Assets", "Scripts", "Tile map", "Timeline", "State machine", "UI layout", "Shader", "Audio mixer", "Console", "Profiler"], OpenTool);
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if(e.Key==WpfKey.Escape && brushAsset!=null) { StopBrush(); e.Handled=true; return; }
         if (tree.IsKeyboardFocusWithin && Keyboard.FocusedElement is not TextBox)
         {
             if (tree.SelectedItem is TreeViewItem { Tag: IndexedAsset a } item)

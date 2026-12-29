@@ -7,6 +7,24 @@ namespace Torch.Tests;
 public sealed class EditorDocumentTests
 {
     [Fact]
+    public void TypedPlacementAndTileStrokeUndo()
+    {
+        Assert.Equal("Assets", SceneDocument.LayerFor("Image"));
+        Assert.Equal("Instances", SceneDocument.LayerFor("Object"));
+        Assert.Null(SceneDocument.LayerFor("Script"));
+        var doc = SceneDocument.Create();
+        doc.PaintTiles("grass.tileset.json","grass.png",16,0,0,[(0,0),(16,0),(0,0)],false);
+        Assert.Equal(2,doc.Objects.Count);
+        Assert.All(doc.Objects, o => Assert.Equal("Tiles", SceneDocument.LayerOf(o!.AsObject())));
+        doc.PaintTiles("grass.tileset.json","grass.png",16,16,0,[(0,0)],false);
+        Assert.Equal(2,doc.Objects.Count);
+        doc.PaintTiles("grass.tileset.json","grass.png",16,0,0,[(0,0),(16,0)],true);
+        Assert.Empty(doc.Objects);
+        doc.Undo();
+        Assert.Equal(2,doc.Objects.Count);
+    }
+
+    [Fact]
     public void GroupsPersistWithoutChangingTransformHierarchyAndSupportUndo()
     {
         var doc = SceneDocument.Create();

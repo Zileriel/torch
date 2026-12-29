@@ -63,6 +63,7 @@ public partial class MainWindow
                     var line=Text($"{key}    {detail}",12); line.Margin=new(0,3,0,3); line.ToolTip=detail; inspector.Children.Add(line);
                 }
 
+                if(a.Kind=="Tileset") TilePalette(a,data);
             }
         });
         inspector.Children.Add(Button("Open editor",()=>OpenAsset(a),false));

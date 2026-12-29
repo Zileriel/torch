@@ -95,18 +95,56 @@ public sealed class SceneDocument
         foreach (var item in recent) undo.Push(item);
     }
 
-    public int Add(string name, string type, double x = 0, double y = 0)
+    public int Add(string name, string type, double x = 0, double y = 0, JsonObject? state = null, int layer = 0)
     {
         var id = Objects.OfType<JsonObject>().Select(o => o["id"]!.GetValue<int>()).DefaultIfEmpty(-1).Max() + 1;
         Edit(root => root["objects"]!.AsArray().Add(new JsonObject
         {
             ["id"] = id, ["type"] = type, ["name"] = name, ["enabled"] = true,
-            ["renderLayer"] = 0, ["drawOrder"] = 0,
+            ["renderLayer"] = layer, ["drawOrder"] = 0,
             ["position"] = new JsonArray(x, y), ["scale"] = new JsonArray(1, 1),
             ["rotation"] = 0, ["tags"] = new JsonArray(),
-            ["state"] = new JsonObject { ["kind"] = "shape", ["size"] = new JsonArray(32, 32), ["seed"] = 1 }
+            ["state"] = state?.DeepClone() ?? new JsonObject { ["kind"] = "shape", ["size"] = new JsonArray(32, 32), ["seed"] = 1 }
         }));
         return id;
+    }
+
+    public static string? LayerFor(string kind) => kind switch
+    {
+        "Object" => "Instances", "Image" => "Assets", "Tileset" => "Tiles", _ => null
+    };
+
+    public static string LayerOf(JsonObject obj) =>
+        obj["state"] is JsonObject state ? LayerFor(state["resourceKind"]?.ToString() ?? "") ?? "Instances" : "Instances";
+
+    public void PaintTiles(string source, string texture, int size, int sx, int sy,
+        IEnumerable<(int X, int Y)> cells, bool erase)
+    {
+        if (size <= 0 || sx < 0 || sy < 0) throw new ArgumentOutOfRangeException(nameof(size));
+        var points = cells.ToHashSet();
+        Edit(_ =>
+        {
+            var next = Objects.OfType<JsonObject>().Select(o => o["id"]!.GetValue<int>()).DefaultIfEmpty(-1).Max() + 1;
+            for (int i = Objects.Count - 1; i >= 0; i--)
+            {
+                var obj = Objects[i]!.AsObject();
+                if (LayerOf(obj) != "Tiles") continue;
+                var pos = obj["position"]!;
+                if (points.Contains(((int)pos[0]!.GetValue<double>(), (int)pos[1]!.GetValue<double>()))) Objects.RemoveAt(i);
+            }
+            if (erase) return;
+            foreach (var (x,y) in points)
+            {
+                Objects.Add(new JsonObject
+                {
+                    ["id"]=next++, ["name"]=System.IO.Path.GetFileNameWithoutExtension(source), ["type"]="editor.shape",
+                    ["enabled"]=true, ["renderLayer"]=1, ["drawOrder"]=0, ["rotation"]=0, ["tags"]=new JsonArray(),
+                    ["position"]=new JsonArray((double)x,(double)y), ["scale"]=new JsonArray(1,1),
+                    ["state"]=new JsonObject { ["resourceKind"]="Tileset", ["resource"]=source, ["texture"]=texture,
+                        ["size"]=new JsonArray(size,size), ["source"]=new JsonArray(sx,sy) }
+                });
+            }
+        });
     }
 
     public JsonObject? Find(int id) => Objects.OfType<JsonObject>().FirstOrDefault(o => o["id"]!.GetValue<int>() == id);
