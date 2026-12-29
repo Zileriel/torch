@@ -1,6 +1,18 @@
-# Torch
+<h1 align="center">
+  <img src="tools/Torch.Editor/Assets/torch-logo.png" width="96" height="96" alt="">
+  <br>
+  Torch
+</h1>
 
-Torch is an early stage, C# only 2D game engine. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, diagnostics, retained screen-space UI, 2D physics, and tilemaps.
+<p align="center">A 2D game engine written in C# with a desktop editor for Windows.</p>
+
+[![Garden open in Torch Studio with a pixel art scene, resource tree and camera inspector](docs/screenshots/scene.png)](docs/screenshots/scene.png)
+
+| Sprite editor | Object editor | C# editor |
+| :---: | :---: | :---: |
+| [![Scout sprite with pixel tools, palette and layers](docs/screenshots/sprite.png)](docs/screenshots/sprite.png) | [![Scout object with a sprite reference, children, events and variables](docs/screenshots/object.png)](docs/screenshots/object.png) | [![Explorer script with completion, definition and diagnostics controls](docs/screenshots/code.png)](docs/screenshots/code.png) |
+
+Torch is in early development. Its runtime provides a desktop window, variable and fixed updates, hierarchical game objects, scenes, textures, sprites, a 2D camera, input maps, scheduled timers, scene persistence, diagnostics, retained screen-space UI, 2D physics, and tilemaps.
 
 ## Requirements
 
