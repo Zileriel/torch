@@ -1,0 +1,95 @@
+using System.Text.Json.Nodes;
+using Torch.Editor.Core;
+using Torch.Tooling;
+
+namespace Torch.Tests;
+
+public sealed class EditorDocumentTests
+{
+    [Fact]
+    public void EditsUndoRedoAndPreserveUnknownFields()
+    {
+        var doc = SceneDocument.Create();
+        var id = doc.Add("Parent", "game.parent");
+        doc.Set(id, "custom", new JsonObject { ["value"] = 42 });
+        Assert.True(doc.Dirty);
+        doc.Undo();
+        Assert.Null(doc.Find(id)!["custom"]);
+        doc.Redo();
+        Assert.Equal(42, doc.Find(id)!["custom"]!["value"]!.GetValue<int>());
+        doc.Undo();
+        doc.Set(id, "name", JsonValue.Create("Renamed"));
+        Assert.False(doc.CanRedo);
+    }
+
+    [Fact]
+    public void RejectsCyclesAndDeletesDescendants()
+    {
+        var doc = SceneDocument.Create();
+        var parent = doc.Add("Parent", "game.parent");
+        var child = doc.Add("Child", "game.child");
+        doc.Set(child, "parent", JsonValue.Create(parent));
+        Assert.Throws<InvalidDataException>(() => doc.Set(parent, "parent", JsonValue.Create(child)));
+        Assert.Null(doc.Find(parent)!["parent"]);
+        doc.Delete(parent);
+        Assert.Empty(doc.Objects);
+        doc.Undo();
+        Assert.Equal(2, doc.Objects.Count);
+    }
+
+    [Fact]
+    public void SavesAndReopensWithoutLosingState()
+    {
+        var directory = Directory.CreateTempSubdirectory("torch-editor-test-").FullName;
+        try
+        {
+            var path = Path.Combine(directory, "test.scene.json");
+            var doc = SceneDocument.Create();
+            doc.Add("Object", "game.object", 3.5, -8);
+            doc.Save(path);
+            Assert.False(doc.Dirty);
+            var reopened = new SceneDocument(File.ReadAllText(path), path);
+            Assert.Equal(doc.Serialize(), reopened.Serialize());
+            reopened.Undo();
+            Assert.Single(reopened.Objects);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void IndexTracksReferencesTagsAndChanges()
+    {
+        var directory = Directory.CreateTempSubdirectory("torch-index-test-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "hero.png"), "image");
+            File.WriteAllText(Path.Combine(directory, "level.scene.json"), """{"texture":"hero.png"}""");
+            ProjectIndex.SetTags(directory, "hero.png", [" player ", "player"]);
+            var first = ProjectIndex.Scan(directory);
+            Assert.Equal(["hero.png"], first.Single(a => a.Kind == "Scene").Dependencies);
+            Assert.Equal(["player"], first.Single(a => a.Kind == "Image").Tags);
+            File.WriteAllText(Path.Combine(directory, "level.scene.json"), """{"texture":"missing.png"}""");
+            Assert.Empty(ProjectIndex.Scan(directory).Single(a => a.Kind == "Scene").Dependencies);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void PreviewGeometryIsDeterministic()
+    {
+        Assert.Equal(PixelArt.Build("ground", 80, 80, 12), PixelArt.Build("ground", 80, 80, 12));
+        Assert.NotEmpty(PixelArt.Build("building", 100, 80));
+    }
+
+    [Fact]
+    public void BuildProfileRejectsUnknownTarget()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, """{"version":1,"runtime":"unknown"}""");
+            Assert.Throws<InvalidDataException>(() => DesktopPackager.ReadProfile(file));
+        }
+        finally { File.Delete(file); }
+    }
+}

@@ -44,7 +44,7 @@ internal sealed class RuntimeInspection
         last = now;
         Write(new
         {
-            kind = "frame", number = ++frame, paused,
+            kind = "frame", number = ++frame, paused, fps = Raylib_cs.Raylib.GetFPS(),
             milliseconds = scene.Profiler.LatestFrame?.Milliseconds ?? 0,
             scopes = scene.Profiler.LatestFrame?.Samples.Select(s => new { s.Name, s.Milliseconds, s.AllocatedBytes, s.Calls }),
             render = scene.Renderer.Statistics,

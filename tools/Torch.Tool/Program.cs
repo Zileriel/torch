@@ -34,12 +34,16 @@ static async Task<int> Run(string[] args)
                 return await Publish(project, targetRid, destination, false);
             case ["publish", var project, var targetRid, var destination, "--self-contained"]:
                 return await Publish(project, targetRid, destination, true);
+            case ["package", var packageProject, var profile, var packageOutput]:
+                await DesktopPackager.PublishAsync(packageProject, profile, packageOutput, Console.WriteLine);
+                return 0;
             default:
                 Console.Error.WriteLine("""
                     torch doctor [publish-directory rid]
                     torch assets build <source> <output>
                     torch assets verify <directory>
                     torch publish <project.csproj> <rid> <empty-output-directory> [--self-contained]
+                    torch package <project.csproj> <build-profile.json> <empty-output-directory>
                     """);
                 return 2;
         }

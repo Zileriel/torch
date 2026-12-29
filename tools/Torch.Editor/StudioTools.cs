@@ -198,7 +198,7 @@ public partial class MainWindow
             latestFrame = data;
             var ms = SceneViewport.Num(data["milliseconds"]);
             timings.Enqueue(ms); while (timings.Count > 120) timings.Dequeue();
-            profileLabel.Text = $"{ms:F2} ms  ·  {1000 / Math.Max(.01, ms):F0} FPS  ·  {data["number"]} samples";
+            profileLabel.Text = $"{ms:F2} ms CPU  ·  {data["fps"]} FPS  ·  {data["number"]} samples";
             DrawGraph(); runtimeInfo.Children.Clear();
             runtimeInfo.Children.Add(Text($"Live inspection  ·  {(data["paused"]?.GetValue<bool>() == true ? "Paused" : "Running")}", 14));
             runtimeInfo.Children.Add(Text("Input  " + data["input"]?.ToJsonString(), 12, "#A0A6B1"));

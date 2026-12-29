@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "Desktop",
+  "runtime": "win-x64",
+  "selfContained": true,
+  "stripEditorAssets": true,
+  "shaderVariants": ["default"]
+}

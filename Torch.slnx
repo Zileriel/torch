@@ -13,6 +13,8 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Torch.Tool/Torch.Tool.csproj" />
+    <Project Path="tools/Torch.Editor.Core/Torch.Editor.Core.csproj" />
+    <Project Path="tools/Torch.Editor/Torch.Editor.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Torch.Tests/Torch.Tests.csproj" />

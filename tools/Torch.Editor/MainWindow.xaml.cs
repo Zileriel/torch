@@ -315,8 +315,11 @@ public partial class MainWindow : Window
     }
     private void LoadScene(string path)
     {
-        var doc = new SceneDocument(File.ReadAllText(path), Path.GetFullPath(path));
-        SetDocument(doc, Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var full = Path.GetFullPath(path);
+        var doc = new SceneDocument(File.ReadAllText(full), full);
+        var relative = string.IsNullOrEmpty(projectRoot) ? ".." : Path.GetRelativePath(projectRoot, full);
+        var inside = relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !Path.IsPathRooted(relative);
+        SetDocument(doc, inside ? projectRoot : Path.GetDirectoryName(full)!);
     }
     private bool CanDiscard()
     {

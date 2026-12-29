@@ -117,7 +117,12 @@ internal sealed class AuthoringEditor : DockPanel
         obj.Select(p => p.Key).FirstOrDefault(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
     private static double Number(JsonObject obj, string name, double fallback = 0) =>
         double.TryParse(obj[Key(obj, name)]?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : fallback;
-    private static JsonArray Array(JsonObject obj, string name) => obj[Key(obj, name)] as JsonArray ?? new();
+    private static JsonArray Array(JsonObject obj, string name)
+    {
+        var key = Key(obj, name);
+        if (obj[key] is JsonArray array) return array;
+        var created = new JsonArray(); obj[key] = created; return created;
+    }
     private static string String(JsonObject obj, string name, string fallback = "") => obj[Key(obj, name)]?.ToString() ?? fallback;
     private void Validate(JsonObject obj)
     {
@@ -127,8 +132,11 @@ internal sealed class AuthoringEditor : DockPanel
             if (w <= 0 || h <= 0 || (long)w * h != Array(obj, "tiles").Count || Number(obj, "tileSize") <= 0)
                 throw new InvalidDataException("Tile dimensions and tile count must agree.");
         }
-        if (kind == "Timeline" && Number(obj, "duration") <= 0)
-            throw new InvalidDataException("Timeline duration must be positive.");
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(obj.ToJsonString()));
+        if (kind == "Timeline") _ = Torch.Cinematics.TimelineAsset.Load(stream);
+        if (kind == "State machine") _ = Torch.Tooling.StateGraphAsset.Load(stream);
+        if (kind == "UI layout") _ = Torch.Tooling.UiLayoutAsset.Load(stream);
+        if (kind == "Audio mixer") _ = Torch.Tooling.AudioMixAsset.Load(stream);
     }
     private void Rebuild()
     {
@@ -139,6 +147,7 @@ internal sealed class AuthoringEditor : DockPanel
             {
                 "Tile map" => TileView(root),
                 "Timeline" => TimelineView(root),
+                "State machine" => StateView(root),
                 "UI layout" => LayoutView(root),
                 "Audio mixer" => MixerView(root),
                 _ => StructureView(root)
@@ -220,7 +229,11 @@ internal sealed class AuthoringEditor : DockPanel
             }
             list.Children.Add(Button("Add key", () =>
             {
-                Array(track, "keys").Add(new JsonObject { ["time"] = 0, ["x"] = 0, ["y"] = 0, ["easing"] = "Linear" });
+                var keys = Array(track, "keys");
+                var used = keys.OfType<JsonObject>().Select(k => Number(k, "time")).ToHashSet();
+                var duration = Number(obj, "duration", 1);
+                var time = Enumerable.Range(1, 1000).Select(i => duration * i / 1000).FirstOrDefault(t => !used.Contains(t));
+                keys.Add(new JsonObject { ["time"] = time, ["x"] = 0, ["y"] = 0, ["easing"] = "Linear" });
                 Publish(); Rebuild();
             }));
         }
@@ -239,15 +252,108 @@ internal sealed class AuthoringEditor : DockPanel
         foreach (var bus in Array(obj, "buses").OfType<JsonObject>())
         {
             Section(stack, String(bus, "name", "Bus"));
+            var mute = new CheckBox { Content = "Mute", IsChecked = String(bus, "muted").Equals("true", StringComparison.OrdinalIgnoreCase) };
+            mute.Click += (_, _) => { bus[Key(bus, "muted")] = mute.IsChecked == true; Publish(); };
+            stack.Children.Add(mute);
             var slider = new Slider { Minimum = 0, Maximum = 1, Value = Math.Clamp(Number(bus, "volume", 1), 0, 1),
                 TickFrequency = .05, IsSnapToTickEnabled = true, Margin = new(0, 4, 0, 8) };
             slider.ValueChanged += (_, _) => { bus[Key(bus, "volume")] = slider.Value; Publish(); };
             stack.Children.Add(slider);
         }
+        stack.Children.Add(Button("Add bus", () =>
+        {
+            var buses = Array(obj, "buses");
+            buses.Add(new JsonObject { ["name"] = "Bus" + buses.Count, ["volume"] = 1, ["parent"] = "Master" });
+            Publish(); Rebuild();
+        }));
         return new ScrollViewer { Content = stack };
+    }
+    private FrameworkElement StateView(JsonObject obj)
+    {
+        var stack = Stack();
+        var states = Array(obj, "states");
+        var transitions = Array(obj, "transitions");
+        Section(stack, "STATES");
+        var initial = new ComboBox { ItemsSource = states.Select(s => s?.ToString() ?? "").ToArray(),
+            SelectedItem = String(obj, "initial"), Margin = new(0, 3, 0, 6) };
+        initial.SelectionChanged += (_, _) => { if (initial.SelectedItem is string s) { obj[Key(obj, "initial")] = s; Publish(); } };
+        stack.Children.Add(Text("Initial state")); stack.Children.Add(initial);
+        foreach (var node in states.ToArray())
+        {
+            var old = node?.ToString() ?? "";
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var input = new TextBox { Text = old, Width = 130, Margin = new(2) };
+            input.LostKeyboardFocus += (_, _) =>
+            {
+                var name = input.Text.Trim();
+                if (name.Length == 0 || name == old || states.Any(s => s?.ToString() == name)) return;
+                var index = states.IndexOf(node);
+                if (index < 0) return;
+                states[index] = name;
+                if (String(obj, "initial") == old) obj[Key(obj, "initial")] = name;
+                foreach (var transition in transitions.OfType<JsonObject>())
+                    foreach (var field in new[] { "from", "to" })
+                        if (String(transition, field) == old) transition[Key(transition, field)] = name;
+                Publish(); Dispatcher.BeginInvoke(Rebuild);
+            };
+            row.Children.Add(input);
+            row.Children.Add(Button("Remove", () =>
+            {
+                if (states.Count <= 1) return;
+                states.Remove(node);
+                for (int i = transitions.Count - 1; i >= 0; i--)
+                    if (transitions[i] is JsonObject t && (String(t, "from") == old || String(t, "to") == old)) transitions.RemoveAt(i);
+                if (String(obj, "initial") == old) obj[Key(obj, "initial")] = states[0]?.ToString();
+                Publish(); Rebuild();
+            }));
+            stack.Children.Add(row);
+        }
+        stack.Children.Add(Button("Add state", () =>
+        {
+            var n = states.Count;
+            while (states.Any(s => s?.ToString() == "State" + n)) n++;
+            states.Add("State" + n); Publish(); Rebuild();
+        }));
+        Section(stack, "TRANSITIONS");
+        var names = states.Select(s => s?.ToString() ?? "").ToArray();
+        foreach (var transition in transitions.OfType<JsonObject>())
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var field in new[] { "from", "to" })
+            {
+                var select = new ComboBox { ItemsSource = names, SelectedItem = String(transition, field), Width = 90, Margin = new(2) };
+                select.SelectionChanged += (_, _) => { if (select.SelectedItem is string s) { transition[Key(transition, field)] = s; Publish(); } };
+                row.Children.Add(select);
+            }
+            var condition = new TextBox { Text = String(transition, "condition"), Width = 100, Margin = new(2), ToolTip = "Condition binding" };
+            condition.LostKeyboardFocus += (_, _) => { transition[Key(transition, "condition")] = condition.Text; Publish(); };
+            row.Children.Add(condition);
+            row.Children.Add(Button("Remove", () => { transitions.Remove(transition); Publish(); Rebuild(); }));
+            stack.Children.Add(row);
+        }
+        stack.Children.Add(Button("Add transition", () =>
+        {
+            if (names.Length == 0) return;
+            transitions.Add(new JsonObject { ["from"] = names[0], ["to"] = names[^1], ["condition"] = "Condition" });
+            Publish(); Rebuild();
+        }));
+        return new ScrollViewer { Content = stack, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
     private FrameworkElement LayoutView(JsonObject obj)
     {
+        var panel = new DockPanel();
+        var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var type in new[] { "Label", "Button", "Panel" })
+            tools.Children.Add(Button("Add " + type, () =>
+            {
+                var elements = Array(obj, "elements");
+                var n = elements.Count;
+                while (elements.OfType<JsonObject>().Any(e => String(e, "name") == type + n)) n++;
+                elements.Add(new JsonObject { ["name"] = type + n, ["type"] = type, ["x"] = 24, ["y"] = 24,
+                    ["width"] = 120, ["height"] = 36, ["text"] = type });
+                Publish(); Rebuild();
+            }));
+        DockPanel.SetDock(tools, Dock.Top); panel.Children.Add(tools);
         var canvas = new Canvas { Width = Math.Min(1200, Number(obj, "width", 960)), Height = Math.Min(800, Number(obj, "height", 540)),
             Background = Color("#292E36"), ClipToBounds = true };
         foreach (var element in Array(obj, "elements").OfType<JsonObject>())
@@ -272,8 +378,40 @@ internal sealed class AuthoringEditor : DockPanel
                 held = false; box.ReleaseMouseCapture();
                 element[Key(element, "x")] = Canvas.GetLeft(box); element[Key(element, "y")] = Canvas.GetTop(box); Publish();
             };
+            var menu = new ContextMenu();
+            var edit = new MenuItem { Header = "Edit element" };
+            edit.Click += (_, _) => EditElement(element);
+            var remove = new MenuItem { Header = "Remove element" };
+            remove.Click += (_, _) => { Array(obj, "elements").Remove(element); Publish(); Rebuild(); };
+            menu.Items.Add(edit); menu.Items.Add(remove); box.ContextMenu = menu;
         }
-        return new ScrollViewer { Content = canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        panel.Children.Add(new ScrollViewer { Content = canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        return panel;
+    }
+    private void EditElement(JsonObject element)
+    {
+        var dialog = new Window { Title = "Edit UI element", Width = 380, Height = 340, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var stack = Stack();
+        var inputs = new Dictionary<string, TextBox>();
+        foreach (var field in new[] { "name", "type", "text", "x", "y", "width", "height" })
+        {
+            var row = new DockPanel { Margin = new(0, 2, 0, 2) };
+            var label = Text(field, 12, "#A0A6B1"); label.Width = 65; row.Children.Add(label);
+            var input = new TextBox { Text = String(element, field) }; row.Children.Add(input); inputs[field] = input; stack.Children.Add(row);
+        }
+        stack.Children.Add(Button("Apply", () =>
+        {
+            if (inputs["type"].Text is not ("Label" or "Button" or "Panel")) return;
+            var numbers = new Dictionary<string, double>();
+            foreach (var field in new[] { "x", "y", "width", "height" })
+                if (!double.TryParse(inputs[field].Text, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n) ||
+                    field is "width" or "height" && n <= 0) return;
+                else numbers[field] = n;
+            foreach (var field in new[] { "name", "type", "text" }) element[Key(element, field)] = inputs[field].Text;
+            foreach (var (field, n) in numbers) element[Key(element, field)] = n;
+            Publish(); dialog.Close(); Rebuild();
+        }, false));
+        dialog.Content = stack; dialog.ShowDialog();
     }
     private FrameworkElement StructureView(JsonObject obj)
     {
