@@ -5,6 +5,7 @@
   <ApplicationIcon>../Torch.Editor/Assets/torch.ico</ApplicationIcon>
  </PropertyGroup>
  <ItemGroup>
+  <InternalsVisibleTo Include="Torch.Studio.Tests"/>
   <PackageReference Include="Avalonia.Desktop" Version="11.3.24"/>
   <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24"/>
   <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24"/>

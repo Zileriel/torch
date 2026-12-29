@@ -13,6 +13,8 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Test
         run: dotnet test tests/Torch.Tests -c Release
+      - name: Test editor interactions
+        run: dotnet run --project tests/Torch.Studio.Tests -c Release
       - name: Publish Windows editor
         shell: pwsh
         run: ./scripts/publish-editor.ps1

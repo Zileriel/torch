@@ -18,6 +18,7 @@
     <Project Path="tools/Torch.Editor/Torch.Editor.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Torch.Studio.Tests/Torch.Studio.Tests.csproj" />
     <Project Path="tests/Torch.Tests/Torch.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,137 +1,63 @@
 # Torch Studio
 
-Torch Studio is the Windows desktop editor for Torch. Run it from source with
-`dotnet run --project tools/Torch.Editor` on Windows with the .NET 10 SDK.
-For a distributable, run `./scripts/publish-editor.ps1`. The resulting
-`artifacts/TorchStudio-desktop/win-x64/Torch.Editor.exe` uses the adjacent files in
-that directory. The script also creates a portable ZIP.
+Run `dotnet run --project tools/Torch.Studio` with the .NET 10 SDK or open
+`Torch.Studio.exe` from an extracted Windows x64 release. Keep all adjacent files.
+The first launch creates Garden under Documents/Torch/Garden if that directory
+has no files. The scene, sprites, object definitions, tile set and source files
+live there. Use **Project → Show in Explorer** to see the active project.
+Pass a project folder as the first argument to open it directly.
 
-## Workspace
+## Author a scene
 
-The first launch copies the Courtyard example into the current user's local
-application data folder under `TorchStudio/Examples/Courtyard`. Open a project
-folder from Project to work on another game. Scene files use the engine's
-version 1 scene format. Object edits preserve additional JSON fields. Save,
-undo, redo, duplicate, delete, parenting, tags and transform fields are
-available in the scene tree and inspector.
+- Open **Project → Scene properties** to edit world size, camera resolution,
+  center, zoom and grid spacing independently. Use **F** to frame the scene,
+  middle drag to pan and the wheel to zoom. The magnet switches snapping on
+  and off independently of grid visibility. Movement snaps the object origin
+  in parent coordinates. Tile brushes use their tile size.
+- Drag sprites onto Assets, objects onto Instances and tile sets onto Tiles,
+  or drop them into the viewport. To paint specific tiles, select a tile set
+  and choose an atlas cell in Inspector. Escape exits painting and clears the
+  layer filter. Drag rows above or below a sibling to change drawing order.
+- In **Layers → UI**, drag Label, Button or Panel into the viewport.
+  The scene stores widgets in screen coordinates. UI draws over the world.
+  Legacy layout files remain on disk and are omitted from Resources.
+- Single-click a resource to inspect it. Double-click to edit. Press **F2**
+  and Enter to rename its file. Right-click a category to create a folder.
+  Drag resources into folders of the same type. The library stores grouping
+  and ordering in `.torch-editor/library.json` so game paths stay stable.
+- Drag a sprite onto the Inspector's Sprite field. Drop objects and scripts
+  into the object editor's children and events sections. New instances copy
+  the definition and instantiate children. Existing instances keep their values.
+- Use the sprite editor's frame strip and layer stack to add, duplicate and
+  reorder frames or reorder layers. Save the adjacent `.torch-editor/*.frames.json`
+  files in version control to retain editable layers, playback settings and
+  frames. Use PNG for transparency. Replacing the image externally invalidates
+  its previous layer data. Convert BMP to PNG before editing.
+- **Ctrl+S** saves the active document. The project watcher refreshes resources
+  and reloads a clean scene. Reopen other documents after an external edit.
+  Use **File → Save scene as** to preserve conflicting scene edits.
 
-The default workspace places the scene tree and inspector on the left,
-project assets on the right, and Console, Profiler and Runtime below the
-viewport. Open files in the central editor tabs. Press Ctrl+K to search
-commands and tools.
+## Code and playback
 
-Scene trees initially organize root objects by type. Use the folder button
-in the tree header to create a named group. The selected root object joins
-the new group. Drag root objects onto named groups or use their context
-menus to move them. Right-click a group to rename or remove it. Groups
-are saved as editor metadata and leave transform parenting unchanged.
+AvaloniaEdit provides the text view. Use **Ctrl+Space** or type a dot for
+Roslyn completion, **F12** for source definitions and **Diagnostics** for
+clickable issues. External editor uses the system file association.
 
-Click the scene name in the tree or the cube in the Inspector header to
-show scene properties. Scene size uses world units centered on the origin.
-Camera resolution uses pixels. For example, 1280 × 720 at zoom 2 shows
-640 × 360 world units. The amber outline marks the scene, and the dashed
-blue outline marks the camera. The two overlap at matching dimensions.
-Scene size is available as `Scene.WorldSize` and does not constrain physics.
-The bundled player sizes its render target to the camera viewport. Custom
-games must configure a GameConfig.View large enough for their camera viewports.
+**F5** saves and runs the scene. Garden uses the bundled player. It draws the
+flattened first frame of sprites. Sprite animation previews run in Studio.
+Event bindings are saved as data and require game code to execute them.
+For a custom game, put a game project file at the project root and handle
+`--scene`. Runtime inspection requires Torch telemetry. Desktop packaging
+requires a game project, the .NET SDK and an empty output folder. Configure
+the build through `.torch-editor/build-profile.json`.
 
-Use the viewport toolbar for selection, move, rotate and scale. Q, W, E and R
-select those tools. Drag with the middle or right mouse button to pan, use the
-wheel to zoom, and press F to frame the scene or Shift+F to frame the selection. The View menu provides camera
-presets. Grid and snapping can be toggled independently. Drag panel headers
-onto another dock slot or right-click a header to move it. Layout is stored
-locally and can be reset from View.
+## Verify and distribute
 
-The asset browser indexes project files incrementally, searches names and
-tags, previews images and scenes, and shows references found in text files.
-Import copies files into the project's Assets folder. Tags are stored in
-`.torch-editor/tags.json`. External changes are reloaded when the open file
-has no local edits. Saving a conflicting file prompts before overwriting it.
+Run `dotnet test tests/Torch.Tests` and `dotnet run --project tests/Torch.Studio.Tests`.
+The second command drives Avalonia in an isolated temporary Garden project.
+Pass an existing folder after `--` to capture rendered editor views.
 
-## Authoring
-
-Select an asset and press Enter or click its open icon to edit it. Double-click
-its name or press F2 to rename, then press Enter to commit or Escape to
-cancel. Close the asset's editor before renaming. Studio updates texture and
-resource paths in scene, object and tileset JSON. Review paths in code manually.
-Right-click a category to create a virtual folder, then drag resources of the
-same type into it. These folders live in `.torch-editor/folders.json`.
-Scenes open from Project. The asset tree excludes scenes and generic files.
-
-The All view routes drops by resource type. Choose Instances for objects,
-Assets for sprites, or Tiles for tilesets to restrict picking and placement.
-The sample includes Oak, SupplyBox and a Ground atlas. Select a tileset,
-click a tile in its inspector, then drag in the viewport. Right-drag erases.
-Release to commit one stroke and press Escape to return to selection.
-Dropping a tileset starts with its first tile. Placed objects copy prototype
-properties at creation. Sprite textures remain linked to project files.
-Custom games must handle the corresponding registered types and state.
-
-- The sprite editor supports zoom, pencil, right-button erasing, Alt sampling,
-  hex colors and per-stroke undo. PNG preserves transparency.
-- Sound preview uses Windows media codecs. Standard 16-bit PCM WAV files
-  also support waveform seeking and export between in and out points.
-- Right-click a sprite to create an object or a square-grid tileset.
-  Choose the sprite and edit the registered type or tile size in its editor.
-
-- Tile maps use the engine's version 1 tile map JSON. Choose a tile ID and
-  paint cells. The JSON tab supports exact edits.
-- Timelines expose duration, tracks and keyframes. The JSON tab exposes
-  bindings, easing and events.
-- State graphs expose named states, initial state and ordered transitions.
-  Bind the names and condition predicates with `StateGraphAsset.Compile`.
-- UI layouts support labels, buttons and panels. Add elements, drag them,
-  or right-click to edit their properties. Load with `UiLayoutAsset` and
-  instantiate into a Torch UI canvas.
-- Audio mixer files expose bus levels, mute and parent settings.
-  `AudioMixAsset.Apply` returns the buses for playback.
-- C# and shader files have syntax highlighting and an external IDE handoff.
-  C# supports Ctrl+Space completion, F12 definition navigation, Ctrl+Shift+R
-  symbol rename and diagnostics. Open buffers participate in the Roslyn
-  workspace. External IDE edits are watched and reconciled on disk.
-
-The editor's 2D preview renders its built-in shape and Courtyard artwork.
-Set an object's `state.texture` to a project-relative image path and
-`state.size` to its display dimensions to preview a sprite.
-Custom game rendering requires a game-specific preview integration. Overlay
-views show editor bounds and illustrative diagnostics for this preview.
-The C# workspace combines project source files and available assemblies; it
-does not yet evaluate every MSBuild configuration or source generator.
-Use an external IDE for those project-specific features.
-
-## Runtime inspection
-
-Set `GameConfig.EnableEditorInspection = true` in a game to opt in. When
-`TORCH_INSPECT=1`, the engine writes `TORCH_INSPECT ` JSON messages to
-standard output and accepts `pause`, `resume` and `step` on standard input.
-Studio launches a project with `dotnet run --project <project> -- --scene <scene>`.
-The game must interpret the scene argument and load its registered object types.
-The bundled Courtyard preview is runnable directly through Torch. Runtime
-inspection displays objects, input, CPU frame timings and logs.
-
-## Desktop builds
-
-Choose Build, select a C# project and configure the target, self-contained
-setting, stripping and shader variants. The profile is saved under
-`.torch-editor/build-profile.json`. Packaging requires the .NET SDK.
-The same workflow is available in CI through the Torch tool
-
-```powershell
-dotnet run --project tools/Torch.Tool -- package samples/Sample/Sample.csproj docs/examples/desktop.build.json artifacts/sample-package
-```
-
-The output directory must be empty. Assets under the project's `assets`
-directory are copied into a hash-verified bundle. Files with `.editor.` in
-their name and `.editor` directories are excluded when stripping is enabled.
-Directories under `variants/<name>` are included only for selected names.
-The profile is written alongside the published game as `torch-build.json`.
-Supported target identifiers come from `TorchPlatforms`. Native execution
-must be validated on each target operating system.
-
-## Design
-
-The project-local Impeccable skill is installed under
-`.agents/skills/impeccable`. The desktop interface uses compact system
-typography, charcoal surfaces, subtle dividers and ember accents for
-selection and primary actions. The Torch logo comes from the supplied
-[Figma node](https://www.figma.com/design/qKvStpmK4Zyo0l6GvAnsQa/Untitled?node-id=14-8).
+Run `./scripts/publish-editor.ps1` to produce the self-contained Windows x64
+folder and ZIP in `artifacts/TorchStudio-desktop`. Use `-OutputRoot` to select
+a fresh output location. The [older WPF workspace](STUDIO_WPF.md) remains
+in `tools/Torch.Editor` during migration.

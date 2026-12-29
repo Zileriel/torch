@@ -125,3 +125,14 @@ Test document operations and workflows, publish a Windows x64 executable, docume
 2. Build the Dock.Avalonia workspace with resource navigation, inspector, layers, output and Skia scene editing.
 3. Add sprite, object, code and supporting editors. Integrate the runtime, project files and recovery paths.
 4. Verify interactions and publish the Windows executable. Keep the WPF edition available during migration.
+
+### Avalonia verification
+
+The Windows release workflow now targets Studio. The engine and core suite
+passed 98 tests. The isolated Avalonia runner passed 15 checks covering
+placement, snapping, UI, ordering, rename, editor navigation, layered
+sprite persistence, reference assignment, children, tiles and save conflicts.
+
+Follow-up work includes automatic runtime playback of authored sprite frames,
+game-side event dispatch, richer shader previews and migration of legacy
+refactoring and overlay tools. Windows x64 is the verified distribution target.

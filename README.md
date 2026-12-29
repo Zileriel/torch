@@ -15,7 +15,7 @@ Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) for its window 
 
 The Windows desktop editor includes a scene viewport, inspector, dockable
 workspace, asset browser, authoring tools, C# services and runtime inspection.
-Run `dotnet run --project tools/Torch.Editor` or publish it with
+Run `dotnet run --project tools/Torch.Studio` or publish it with
 `./scripts/publish-editor.ps1`. See [Torch Studio](docs/TORCH_STUDIO.md).
 
 ```powershell

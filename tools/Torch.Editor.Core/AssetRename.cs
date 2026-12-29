@@ -14,7 +14,7 @@ public static class AssetRename
         if(node is JsonObject obj)
             foreach(var (key,value) in obj.ToArray())
             {
-                if(key is "resource" or "texture" && value is JsonValue text && text.TryGetValue<string>(out var path) &&
+                if(key is "resource" or "texture" or "script" or "object" && value is JsonValue text && text.TryGetValue<string>(out var path) &&
                     string.Equals(path.Replace('\\','/'),previous,StringComparison.OrdinalIgnoreCase))
                 { obj[key]=next; changed=true; }
                 else changed |= Rewrite(value,previous,next);
