@@ -16,6 +16,7 @@ public sealed class SceneViewport : FrameworkElement
     private Point pan;
     private Point centerWorld;
     private double zoom = 1;
+    private bool autoFrame = true;
     private Point last;
     private Point start;
     private bool panning, dragging;
@@ -36,7 +37,8 @@ public sealed class SceneViewport : FrameworkElement
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
-        InvalidateVisual(); Report();
+        if (autoFrame && Document is not null && ActualWidth > 100 && ActualHeight > 100) Frame();
+        else { InvalidateVisual(); Report(); }
     }
 
     private double Scale => Math.Max(.05, Math.Min((ActualWidth - 44) / 960, (ActualHeight - 80) / 520)) * zoom;
@@ -45,6 +47,7 @@ public sealed class SceneViewport : FrameworkElement
     private Point ToWorld(Point p) => new((p.X - Center.X) / Scale, (p.Y - Center.Y) / Scale);
     public void Frame(bool selection = false)
     {
+        autoFrame = !selection;
         pan = new(); zoom = 1; centerWorld = new();
         if (Document is not null)
         {
@@ -73,6 +76,7 @@ public sealed class SceneViewport : FrameworkElement
     public void Preset(string preset)
     {
         Frame();
+        autoFrame = preset == "Normal";
         zoom *= preset switch { "Close" => 2, "Overview" => .75, _ => 1 };
         InvalidateVisual(); Report();
     }
@@ -248,6 +252,7 @@ public sealed class SceneViewport : FrameworkElement
     }
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
+        autoFrame = false;
         var p = e.GetPosition(this);
         var world = ToWorld(p);
         zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), .25, 8);
@@ -261,7 +266,7 @@ public sealed class SceneViewport : FrameworkElement
         last = start = e.GetPosition(this);
         if (e.ChangedButton is WpfMouseButton.Middle or WpfMouseButton.Right)
         {
-            panning = true; CaptureMouse(); return;
+            autoFrame = false; panning = true; CaptureMouse(); return;
         }
         if (e.ChangedButton != WpfMouseButton.Left) return;
         SelectedId = Hit(start);

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $OutputRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/TorchStudio-release')
+    [string] $OutputRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/TorchStudio-desktop')
 )
 
 $ErrorActionPreference = 'Stop'

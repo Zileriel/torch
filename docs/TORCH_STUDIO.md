@@ -3,7 +3,7 @@
 Torch Studio is the Windows desktop editor for Torch. Run it from source with
 `dotnet run --project tools/Torch.Editor` on Windows with the .NET 10 SDK.
 For a distributable, run `./scripts/publish-editor.ps1`. The resulting
-`artifacts/TorchStudio-release/win-x64/Torch.Editor.exe` uses the adjacent files in
+`artifacts/TorchStudio-desktop/win-x64/Torch.Editor.exe` uses the adjacent files in
 that directory. The script also creates a portable ZIP.
 
 ## Workspace

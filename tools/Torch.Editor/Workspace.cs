@@ -143,7 +143,7 @@ public partial class MainWindow
             LeftSlot.Content = panels[state.Left]; RightSlot.Content = panels[state.Right]; BottomSlot.Content = panels[state.Bottom];
             Workspace.ColumnDefinitions[0].Width = new(Math.Clamp(state.LeftWidth, 145, 500));
             Workspace.ColumnDefinitions[4].Width = new(Math.Clamp(state.RightWidth, 180, 500));
-            Workspace.RowDefinitions[2].Height = new(Math.Clamp(state.BottomHeight, 185, 450));
+            Workspace.RowDefinitions[2].Height = new(Math.Clamp(state.BottomHeight, 185, 300));
         }
         catch (Exception ex) when (ex is IOException or JsonException or ArgumentException) { Status.Text = "Workspace layout could not be restored."; }
     }

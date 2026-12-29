@@ -19,4 +19,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: TorchStudio-win-x64
-          path: artifacts/TorchStudio-release/TorchStudio-win-x64.zip
+          path: artifacts/TorchStudio-desktop/TorchStudio-win-x64.zip
