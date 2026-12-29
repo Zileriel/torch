@@ -1,0 +1,19 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:dock="using:Dock.Avalonia.Themes.Fluent" x:Class="Studio.App" RequestedThemeVariant="Dark">
+<Application.Styles>
+ <FluentTheme DensityStyle="Compact"><FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#AE8BFF" RegionColor="#151522" BaseHigh="#F3F0FF" ChromeMedium="#272639" ChromeLow="#181726" ChromeHigh="#A18FCA" ChromeBlackLow="#39364B"/></FluentTheme.Palettes></FluentTheme>
+ <dock:DockFluentTheme/>
+ <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"/>
+ <Style Selector="Window"><Setter Property="Background" Value="#0F0F19"/><Setter Property="Foreground" Value="#EAE8F8"/><Setter Property="FontSize" Value="13"/></Style>
+ <Style Selector="Button"><Setter Property="Background" Value="#262538"/><Setter Property="Foreground" Value="#EAE8FA"/><Setter Property="BorderBrush" Value="#39384D"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Padding" Value="9,5"/><Setter Property="MinHeight" Value="29"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
+ <Style Selector="Button.flat"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
+ <Style Selector="Button.active"><Setter Property="Background" Value="#473675"/><Setter Property="BorderBrush" Value="#AA86FC"/></Style>
+ <Style Selector="Button:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#393451"/><Setter Property="BorderBrush" Value="#756095"/></Style>
+ <Style Selector="TextBox, ComboBox"><Setter Property="Background" Value="#10101B"/><Setter Property="BorderBrush" Value="#39384F"/><Setter Property="CornerRadius" Value="5"/><Setter Property="MinHeight" Value="29"/><Setter Property="Padding" Value="7,4"/></Style>
+ <Style Selector="ToolTip"><Setter Property="Background" Value="#29273F"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#70678B"/><Setter Property="Padding" Value="10,6"/><Setter Property="CornerRadius" Value="5"/></Style>
+ <Style Selector="ScrollBar"><Setter Property="AllowAutoHide" Value="False"/></Style>
+ <Style Selector="ScrollBar Thumb"><Setter Property="Background" Value="#5E577A"/></Style>
+ <Style Selector="Border.row:pointerover"><Setter Property="Background" Value="#29263F"/></Style>
+ <Style Selector="Border.row.selected"><Setter Property="Background" Value="#463575"/></Style>
+ <Style Selector="Border.drop"><Setter Property="BorderBrush" Value="#BD99FF"/><Setter Property="Background" Value="#372A56"/></Style>
+</Application.Styles>
+</Application>

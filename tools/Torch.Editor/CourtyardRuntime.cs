@@ -39,7 +39,17 @@ internal sealed class CourtyardRuntime(string scenePath) : Game
         registry.Register("editor.shape", () => new Shape(this));
         using var stream = File.OpenRead(scenePath);
         SceneSerializer.LoadInto(Scene, stream, registry);
-        Scene.Logger.Information("Courtyard loaded. Move the explorer with WASD or arrow keys.");
+        using var data = JsonDocument.Parse(File.ReadAllText(scenePath));
+        if (data.RootElement.TryGetProperty("ui", out var widgets))
+        {
+            var layout = new Torch.Tooling.UiLayoutAsset
+            {
+                Width = Scene.ViewSize.X, Height = Scene.ViewSize.Y,
+                Elements = widgets.Deserialize<Torch.Tooling.UiLayoutElement[]>(new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? []
+            };
+            layout.Instantiate(Scene.UI);
+        }
+        Scene.Logger.Information("Scene loaded.");
     }
 
     private abstract class ArtObject(string defaultKind,CourtyardRuntime? owner=null) : GameObject, ISceneSerializable
