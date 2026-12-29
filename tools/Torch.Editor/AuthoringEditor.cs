@@ -1,0 +1,318 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Torch.Editor.Core;
+using static Torch.Editor.StudioUi;
+
+namespace Torch.Editor;
+
+internal sealed class AuthoringEditor : DockPanel
+{
+    private readonly string path;
+    private readonly string kind;
+    private readonly TextBox raw = new()
+    {
+        AcceptsReturn = true, AcceptsTab = true, FontFamily = new("Cascadia Mono, Consolas"),
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+        TextWrapping = TextWrapping.NoWrap
+    };
+    private readonly ContentControl visual = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+    private readonly CodeSurface? code;
+    private string diskText;
+    private string baseline;
+    private bool syncing;
+    private JsonObject? root;
+    public event Action<string>? Message;
+    public bool Dirty => Value != baseline;
+    public string FilePath => path;
+    public CodeSurface? Code => code;
+    public event Action<string, int>? CodeAction;
+    private string Value => code?.TextValue ?? raw.Text;
+
+    public AuthoringEditor(string path, string kind, Action<string> openExternal)
+    {
+        this.path = path; this.kind = kind;
+        diskText = File.ReadAllText(path);
+        baseline = diskText;
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(6, 3, 6, 3) };
+        bar.Children.Add(Button("Save file", () => Save(), false));
+        bar.Children.Add(Button("Open in IDE", () => openExternal(path)));
+        bar.Children.Add(Button("Reload", Reload));
+        DockPanel.SetDock(bar, Dock.Top); Children.Add(bar);
+        if (kind is "Script" or "Shader")
+        {
+            code = new CodeSurface(diskText);
+            baseline = code.TextValue;
+            code.Edited += () => Message?.Invoke("Modified: " + Path.GetFileName(path));
+            if (kind == "Script") code.ActionRequested += (action, position) => CodeAction?.Invoke(action, position);
+            Children.Add(code);
+        }
+        else
+        {
+            raw.Text = diskText;
+            raw.TextChanged += (_, _) => { if (!syncing) Message?.Invoke("Modified: " + Path.GetFileName(path)); };
+            var tabs = new TabControl();
+            tabs.Items.Add(new TabItem { Header = kind, Content = visual });
+            tabs.Items.Add(new TabItem { Header = "JSON", Content = raw });
+            tabs.SelectionChanged += (_, e) =>
+            {
+                if (e.Source == tabs && tabs.SelectedIndex == 0) Rebuild();
+            };
+            Children.Add(tabs); Rebuild();
+        }
+    }
+
+    public bool Save()
+    {
+        try
+        {
+            if (File.Exists(path) && File.ReadAllText(path) != diskText)
+            {
+                if (MessageBox.Show("The file changed on disk. Overwrite it with your edits?", "File changed", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
+            }
+            if (kind is not ("Script" or "Shader")) Validate(Parse());
+            AtomicFile.Write(path, Value);
+            diskText = Value;
+            baseline = Value;
+            Message?.Invoke("Saved: " + Path.GetFileName(path)); return true;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or ArgumentException)
+        { Message?.Invoke("Cannot save " + Path.GetFileName(path) + ": " + ex.Message); return false; }
+    }
+    private void Reload()
+    {
+        if (Dirty && MessageBox.Show("Discard local edits and reload from disk?", "Reload file", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        try
+        {
+            diskText = File.ReadAllText(path);
+            if (code is not null) code.SetText(diskText);
+            else { raw.Text = diskText; Rebuild(); }
+            baseline = Value;
+            Message?.Invoke("Reloaded: " + Path.GetFileName(path));
+        }
+        catch (IOException ex) { Message?.Invoke(ex.Message); }
+    }
+    public void CheckExternal()
+    {
+        if (!File.Exists(path)) return;
+        try
+        {
+            var current = File.ReadAllText(path);
+            if (current == diskText) return;
+            if (Dirty) { Message?.Invoke("External change conflicts with edits: " + Path.GetFileName(path)); return; }
+            diskText = current;
+            if (code is not null) code.SetText(current);
+            else { raw.Text = current; Rebuild(); }
+            baseline = Value;
+            Message?.Invoke("Synced external changes: " + Path.GetFileName(path));
+        }
+        catch (IOException ex) { Message?.Invoke(ex.Message); }
+    }
+    private JsonObject Parse() => JsonNode.Parse(raw.Text) as JsonObject ?? throw new InvalidDataException("Expected a JSON object.");
+    private static string Key(JsonObject obj, string name) =>
+        obj.Select(p => p.Key).FirstOrDefault(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? name;
+    private static double Number(JsonObject obj, string name, double fallback = 0) =>
+        double.TryParse(obj[Key(obj, name)]?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : fallback;
+    private static JsonArray Array(JsonObject obj, string name) => obj[Key(obj, name)] as JsonArray ?? new();
+    private static string String(JsonObject obj, string name, string fallback = "") => obj[Key(obj, name)]?.ToString() ?? fallback;
+    private void Validate(JsonObject obj)
+    {
+        if (kind == "Tile map")
+        {
+            var w = (int)Number(obj, "width"); var h = (int)Number(obj, "height");
+            if (w <= 0 || h <= 0 || (long)w * h != Array(obj, "tiles").Count || Number(obj, "tileSize") <= 0)
+                throw new InvalidDataException("Tile dimensions and tile count must agree.");
+        }
+        if (kind == "Timeline" && Number(obj, "duration") <= 0)
+            throw new InvalidDataException("Timeline duration must be positive.");
+    }
+    private void Rebuild()
+    {
+        try
+        {
+            root = Parse(); Validate(root);
+            visual.Content = kind switch
+            {
+                "Tile map" => TileView(root),
+                "Timeline" => TimelineView(root),
+                "UI layout" => LayoutView(root),
+                "Audio mixer" => MixerView(root),
+                _ => StructureView(root)
+            };
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException or ArgumentException or FormatException)
+        { visual.Content = Text("Invalid JSON: " + ex.Message, 13, "#F19A80"); }
+    }
+    private void Publish()
+    {
+        if (root is null) return;
+        syncing = true;
+        raw.Text = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        syncing = false;
+        Message?.Invoke("Modified: " + Path.GetFileName(path));
+    }
+    private FrameworkElement TileView(JsonObject obj)
+    {
+        var panel = new DockPanel { Margin = new(8) };
+        var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        tools.Children.Add(Text("Tile ID  "));
+        var brush = new TextBox { Text = "1", Width = 50 }; tools.Children.Add(brush);
+        tools.Children.Add(Text("  Click cells to paint"));
+        DockPanel.SetDock(tools, Dock.Top); panel.Children.Add(tools);
+        int w = (int)Number(obj, "width"), h = (int)Number(obj, "height");
+        if ((long)w * h > 16384) throw new InvalidDataException("Use JSON for maps larger than 16,384 cells.");
+        var tiles = Array(obj, "tiles");
+        var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = w, Rows = h, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            var index = i;
+            var cell = new Button { Width = 24, Height = 24, Padding = new(0), Margin = new(0), Content = tiles[i]?.ToString(),
+                Background = Color(i % 2 == 0 ? "#536D59" : "#596E5E"), ToolTip = $"{i % w}, {i / w}" };
+            void Paint()
+            {
+                if (!int.TryParse(brush.Text, out var id) || id < 0) return;
+                tiles[index] = id; cell.Content = id.ToString();
+                cell.Background = Color(id == 0 ? "#536D59" : "#A27957"); Publish();
+            }
+            cell.Click += (_, _) => Paint();
+            cell.MouseEnter += (_, _) => { if (Mouse.LeftButton == MouseButtonState.Pressed) Paint(); };
+            grid.Children.Add(cell);
+        }
+        panel.Children.Add(new ScrollViewer { Content = grid, Margin = new(0, 8, 0, 0), HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        return panel;
+    }
+    private FrameworkElement TimelineView(JsonObject obj)
+    {
+        var panel = new DockPanel { Margin = new(8) };
+        var list = new StackPanel();
+        var duration = new TextBox { Width = 65, Text = Number(obj, "duration", 1).ToString(CultureInfo.InvariantCulture), Margin = new(4) };
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(Text("Duration (s)")); header.Children.Add(duration);
+        header.Children.Add(Button("Apply duration", () =>
+        {
+            if (double.TryParse(duration.Text, CultureInfo.InvariantCulture, out var n) && n > 0) { obj[Key(obj, "duration")] = n; Publish(); }
+        }));
+        DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
+        var tracks = Array(obj, "tracks");
+        foreach (var track in tracks.OfType<JsonObject>())
+        {
+            Section(list, String(track, "binding", "Track"));
+            foreach (var key in Array(track, "keys").OfType<JsonObject>())
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                foreach (var field in new[] { "time", "x", "y" })
+                {
+                    row.Children.Add(Text(" " + field + " ", 11, "#A0A6B1"));
+                    var input = new TextBox { Width = 55, Text = String(key, field, "0"), Margin = new(2) };
+                    input.LostKeyboardFocus += (_, _) =>
+                    {
+                        if (double.TryParse(input.Text, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n))
+                        { key[Key(key, field)] = n; Publish(); }
+                    };
+                    row.Children.Add(input);
+                }
+                row.Children.Add(Button("Remove", () => { Array(track, "keys").Remove(key); Publish(); Rebuild(); }));
+                list.Children.Add(row);
+            }
+            list.Children.Add(Button("Add key", () =>
+            {
+                Array(track, "keys").Add(new JsonObject { ["time"] = 0, ["x"] = 0, ["y"] = 0, ["easing"] = "Linear" });
+                Publish(); Rebuild();
+            }));
+        }
+        list.Children.Add(Button("Add track", () =>
+        {
+            tracks.Add(new JsonObject { ["binding"] = "Track" + tracks.Count, ["kind"] = "Float",
+                ["keys"] = new JsonArray(new JsonObject { ["time"] = 0, ["x"] = 0, ["easing"] = "Linear" }) });
+            Publish(); Rebuild();
+        }));
+        panel.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        return panel;
+    }
+    private FrameworkElement MixerView(JsonObject obj)
+    {
+        var stack = Stack();
+        foreach (var bus in Array(obj, "buses").OfType<JsonObject>())
+        {
+            Section(stack, String(bus, "name", "Bus"));
+            var slider = new Slider { Minimum = 0, Maximum = 1, Value = Math.Clamp(Number(bus, "volume", 1), 0, 1),
+                TickFrequency = .05, IsSnapToTickEnabled = true, Margin = new(0, 4, 0, 8) };
+            slider.ValueChanged += (_, _) => { bus[Key(bus, "volume")] = slider.Value; Publish(); };
+            stack.Children.Add(slider);
+        }
+        return new ScrollViewer { Content = stack };
+    }
+    private FrameworkElement LayoutView(JsonObject obj)
+    {
+        var canvas = new Canvas { Width = Math.Min(1200, Number(obj, "width", 960)), Height = Math.Min(800, Number(obj, "height", 540)),
+            Background = Color("#292E36"), ClipToBounds = true };
+        foreach (var element in Array(obj, "elements").OfType<JsonObject>())
+        {
+            var box = new Border { Width = Math.Max(20, Number(element, "width", 100)), Height = Math.Max(18, Number(element, "height", 30)),
+                Background = Color("#465769"), BorderBrush = Color("#92ABC5"), BorderThickness = new(1),
+                Child = Text(String(element, "text", String(element, "name", "Element")), 12) };
+            Canvas.SetLeft(box, Number(element, "x")); Canvas.SetTop(box, Number(element, "y")); canvas.Children.Add(box);
+            Point start = new(); double x = 0, y = 0; bool held = false;
+            box.MouseLeftButtonDown += (_, e) =>
+            {
+                start = e.GetPosition(canvas); x = Canvas.GetLeft(box); y = Canvas.GetTop(box); held = true; box.CaptureMouse(); e.Handled = true;
+            };
+            box.MouseMove += (_, e) =>
+            {
+                if (!held) return;
+                var p = e.GetPosition(canvas); Canvas.SetLeft(box, Math.Max(0, x + p.X - start.X)); Canvas.SetTop(box, Math.Max(0, y + p.Y - start.Y));
+            };
+            box.MouseLeftButtonUp += (_, _) =>
+            {
+                if (!held) return;
+                held = false; box.ReleaseMouseCapture();
+                element[Key(element, "x")] = Canvas.GetLeft(box); element[Key(element, "y")] = Canvas.GetTop(box); Publish();
+            };
+        }
+        return new ScrollViewer { Content = canvas, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    }
+    private FrameworkElement StructureView(JsonObject obj)
+    {
+        var tree = new TreeView { Background = Color("#202328"), Foreground = Color("#DDE1E8"), BorderThickness = new(0) };
+        var panel = new DockPanel { Margin = new(8) };
+        var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        tools.Children.Add(Button("Edit value", () =>
+        {
+            if (tree.SelectedItem is not TreeViewItem item || item.Tag is not (JsonNode parent, string key)) return;
+            var current = parent is JsonObject o ? o[key] : parent.AsArray()[int.Parse(key, CultureInfo.InvariantCulture)];
+            var dialog = new Window { Title = "Edit " + key, Width = 440, Height = 240, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var stack = Stack(); var input = new TextBox { Text = current?.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) ?? "null",
+                AcceptsReturn = true, Height = 125, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            stack.Children.Add(input);
+            stack.Children.Add(Button("Apply", () =>
+            {
+                try
+                {
+                    var value = JsonNode.Parse(input.Text);
+                    if (parent is JsonObject p) p[key] = value; else parent.AsArray()[int.Parse(key, CultureInfo.InvariantCulture)] = value;
+                    Publish(); dialog.Close(); Rebuild();
+                }
+                catch (JsonException ex) { MessageBox.Show(dialog, ex.Message); }
+            }, false));
+            dialog.Content = stack; dialog.ShowDialog();
+        }, false));
+        DockPanel.SetDock(tools, Dock.Top); panel.Children.Add(tools);
+        void Fill(ItemsControl target, JsonNode parent)
+        {
+            IEnumerable<(string Key, JsonNode? Value)> pairs = parent is JsonObject o
+                ? o.Select(p => (p.Key, p.Value)) : parent.AsArray().Select((v, i) => (i.ToString(CultureInfo.InvariantCulture), v));
+            foreach (var (key, value) in pairs)
+            {
+                var item = new TreeViewItem { Header = key + (value is JsonObject or JsonArray ? "" : "  ·  " + (value?.ToJsonString() ?? "null")),
+                    Tag = (parent, key), IsExpanded = parent == obj };
+                if (value is JsonObject or JsonArray) Fill(item, value);
+                target.Items.Add(item);
+            }
+        }
+        Fill(tree, obj); panel.Children.Add(tree); return panel;
+    }
+}

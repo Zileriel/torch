@@ -1,0 +1,19 @@
+{
+  "initial": "Idle",
+  "states": [
+    "Idle",
+    "Walk"
+  ],
+  "transitions": [
+    {
+      "from": "Idle",
+      "to": "Walk",
+      "condition": "Moving"
+    },
+    {
+      "from": "Walk",
+      "to": "Idle",
+      "condition": "Stopped"
+    }
+  ]
+}

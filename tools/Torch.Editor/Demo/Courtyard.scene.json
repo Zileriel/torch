@@ -1,0 +1,796 @@
+{
+  "version": 1,
+  "camera": {
+    "position": [
+      0,
+      0
+    ],
+    "zoom": 1,
+    "order": 0,
+    "layerMask": 4294967295,
+    "enabled": true
+  },
+  "cameras": [],
+  "objects": [
+    {
+      "id": 0,
+      "type": "courtyard.ground",
+      "name": "Courtyard",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 0,
+      "position": [
+        -440,
+        -230
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "ground",
+        "size": [
+          880,
+          460
+        ],
+        "seed": 24
+      },
+      "tags": []
+    },
+    {
+      "id": 1,
+      "type": "courtyard.building",
+      "name": "Workshop",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 1,
+      "position": [
+        -270,
+        -165
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "building",
+        "size": [
+          160,
+          108
+        ],
+        "seed": 1
+      },
+      "tags": []
+    },
+    {
+      "id": 2,
+      "type": "courtyard.building",
+      "name": "Storehouse",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 2,
+      "position": [
+        105,
+        -163
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "building",
+        "size": [
+          146,
+          104
+        ],
+        "seed": 1
+      },
+      "tags": []
+    },
+    {
+      "id": 3,
+      "type": "courtyard.tree",
+      "name": "Tree 1",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 3,
+      "position": [
+        -412,
+        -205
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 2
+      },
+      "tags": []
+    },
+    {
+      "id": 4,
+      "type": "courtyard.tree",
+      "name": "Tree 2",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 4,
+      "position": [
+        -367,
+        -182
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 3
+      },
+      "tags": []
+    },
+    {
+      "id": 5,
+      "type": "courtyard.tree",
+      "name": "Tree 3",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 5,
+      "position": [
+        -405,
+        -107
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 4
+      },
+      "tags": []
+    },
+    {
+      "id": 6,
+      "type": "courtyard.tree",
+      "name": "Tree 4",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 6,
+      "position": [
+        -405,
+        35
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 5
+      },
+      "tags": []
+    },
+    {
+      "id": 7,
+      "type": "courtyard.tree",
+      "name": "Tree 5",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 7,
+      "position": [
+        -372,
+        126
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 6
+      },
+      "tags": []
+    },
+    {
+      "id": 8,
+      "type": "courtyard.tree",
+      "name": "Tree 6",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 8,
+      "position": [
+        -298,
+        153
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 7
+      },
+      "tags": []
+    },
+    {
+      "id": 9,
+      "type": "courtyard.tree",
+      "name": "Tree 7",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 9,
+      "position": [
+        -211,
+        145
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 8
+      },
+      "tags": []
+    },
+    {
+      "id": 10,
+      "type": "courtyard.tree",
+      "name": "Tree 8",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 10,
+      "position": [
+        -115,
+        156
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 9
+      },
+      "tags": []
+    },
+    {
+      "id": 11,
+      "type": "courtyard.tree",
+      "name": "Tree 9",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 11,
+      "position": [
+        -24,
+        148
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 10
+      },
+      "tags": []
+    },
+    {
+      "id": 12,
+      "type": "courtyard.tree",
+      "name": "Tree 10",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 12,
+      "position": [
+        79,
+        153
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 11
+      },
+      "tags": []
+    },
+    {
+      "id": 13,
+      "type": "courtyard.tree",
+      "name": "Tree 11",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 13,
+      "position": [
+        178,
+        150
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 12
+      },
+      "tags": []
+    },
+    {
+      "id": 14,
+      "type": "courtyard.tree",
+      "name": "Tree 12",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 14,
+      "position": [
+        275,
+        148
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 13
+      },
+      "tags": []
+    },
+    {
+      "id": 15,
+      "type": "courtyard.tree",
+      "name": "Tree 13",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 15,
+      "position": [
+        353,
+        122
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 14
+      },
+      "tags": []
+    },
+    {
+      "id": 16,
+      "type": "courtyard.tree",
+      "name": "Tree 14",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 16,
+      "position": [
+        367,
+        28
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 15
+      },
+      "tags": []
+    },
+    {
+      "id": 17,
+      "type": "courtyard.tree",
+      "name": "Tree 15",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 17,
+      "position": [
+        366,
+        -83
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 16
+      },
+      "tags": []
+    },
+    {
+      "id": 18,
+      "type": "courtyard.tree",
+      "name": "Tree 16",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 18,
+      "position": [
+        340,
+        -190
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 17
+      },
+      "tags": []
+    },
+    {
+      "id": 19,
+      "type": "courtyard.tree",
+      "name": "Tree 17",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 19,
+      "position": [
+        265,
+        -214
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 18
+      },
+      "tags": []
+    },
+    {
+      "id": 20,
+      "type": "courtyard.tree",
+      "name": "Tree 18",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 20,
+      "position": [
+        28,
+        -210
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 19
+      },
+      "tags": []
+    },
+    {
+      "id": 21,
+      "type": "courtyard.tree",
+      "name": "Tree 19",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 21,
+      "position": [
+        -75,
+        -211
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "tree",
+        "size": [
+          48,
+          54
+        ],
+        "seed": 20
+      },
+      "tags": []
+    },
+    {
+      "id": 22,
+      "type": "courtyard.crate",
+      "name": "Crate 1",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 22,
+      "position": [
+        -92,
+        -111
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 0
+      },
+      "tags": []
+    },
+    {
+      "id": 23,
+      "type": "courtyard.crate",
+      "name": "Crate 2",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 23,
+      "position": [
+        -53,
+        -106
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 1
+      },
+      "tags": []
+    },
+    {
+      "id": 24,
+      "type": "courtyard.crate",
+      "name": "Crate 3",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 24,
+      "position": [
+        260,
+        -105
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 2
+      },
+      "tags": []
+    },
+    {
+      "id": 25,
+      "type": "courtyard.crate",
+      "name": "Crate 4",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 25,
+      "position": [
+        294,
+        -102
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 3
+      },
+      "tags": []
+    },
+    {
+      "id": 26,
+      "type": "courtyard.crate",
+      "name": "Crate 5",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 26,
+      "position": [
+        -300,
+        67
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 4
+      },
+      "tags": []
+    },
+    {
+      "id": 27,
+      "type": "courtyard.crate",
+      "name": "Crate 6",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 27,
+      "position": [
+        -268,
+        73
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 5
+      },
+      "tags": []
+    },
+    {
+      "id": 28,
+      "type": "courtyard.crate",
+      "name": "Crate 7",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 28,
+      "position": [
+        232,
+        70
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "crate",
+        "size": [
+          26,
+          26
+        ],
+        "seed": 6
+      },
+      "tags": []
+    },
+    {
+      "id": 29,
+      "type": "courtyard.actor",
+      "name": "Explorer",
+      "enabled": true,
+      "renderLayer": 0,
+      "drawOrder": 29,
+      "position": [
+        16,
+        1
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": 0,
+      "state": {
+        "kind": "actor",
+        "size": [
+          24,
+          36
+        ],
+        "seed": 1
+      },
+      "tags": []
+    }
+  ]
+}

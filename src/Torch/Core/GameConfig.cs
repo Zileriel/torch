@@ -11,4 +11,6 @@ public sealed record GameConfig
     public ViewSettings? View { get; init; }
     public IReadOnlyList<Torch.Plugins.ITorchPlugin> Plugins { get; init; } = [];
     public bool Resizable { get; init; } = true;
+    /// <summary>Enables the line-based editor inspection channel when requested by the editor.</summary>
+    public bool EnableEditorInspection { get; init; }
 }

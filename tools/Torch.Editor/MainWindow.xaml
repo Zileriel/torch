@@ -1,0 +1,99 @@
+<Window x:Class="Torch.Editor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Torch.Editor"
+ Title="Torch Studio" Width="1440" Height="900" MinWidth="1000" MinHeight="650"
+ Icon="Assets/torch-logo.png" WindowStartupLocation="CenterScreen" Closing="OnClosing" PreviewKeyDown="OnKey">
+ <Grid>
+  <Grid.RowDefinitions>
+   <RowDefinition Height="48"/><RowDefinition Height="42"/><RowDefinition Height="*"/><RowDefinition Height="25"/>
+  </Grid.RowDefinitions>
+  <Border Background="#1B1D22" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+   <DockPanel Margin="14,0">
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+     <Image Source="Assets/torch-logo.png" Width="29" Height="29" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+     <TextBlock Text="Torch" FontSize="18" FontWeight="SemiBold" Margin="9,0,0,0"/>
+     <TextBlock Text="STUDIO" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="7,3,20,0"/>
+     <Border Width="1" Height="22" Background="{StaticResource Line}"/>
+     <Button Style="{StaticResource Flat}" Content="Project" Click="ProjectMenu"/>
+     <Button Style="{StaticResource Flat}" Content="Edit" Click="EditMenu"/>
+     <Button Style="{StaticResource Flat}" Content="View" Click="ViewMenu"/>
+     <Button Style="{StaticResource Flat}" Content="Tools" Click="ToolsMenu"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <TextBlock Text="●" Foreground="#8DBA95" FontSize="10"/>
+     <TextBlock x:Name="ProjectLabel" Text="Courtyard" Foreground="{StaticResource Muted}" Margin="8,0,0,0"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+   <DockPanel Margin="10,0">
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+     <Button Style="{StaticResource Flat}" Content="Open" Click="OpenScene" ToolTip="Open scene (Ctrl+O)"/>
+     <Button Style="{StaticResource Flat}" Content="Save" Click="SaveScene" ToolTip="Save scene (Ctrl+S)"/>
+     <Border Width="1" Height="20" Background="{StaticResource Line}" Margin="8,0"/>
+     <Button Style="{StaticResource Flat}" Content="Undo" Click="Undo" ToolTip="Undo (Ctrl+Z)"/>
+     <Button Style="{StaticResource Flat}" Content="Redo" Click="Redo" ToolTip="Redo (Ctrl+Y)"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button x:Name="RunButton" Background="#D85B3D" BorderBrush="#E87454" Foreground="White" Content="▶  Run" Click="RunProject" Margin="0,0,7,0"/>
+     <Button Content="■  Stop" Click="StopProject" Margin="0,0,7,0"/>
+     <Button Content="Build" Click="BuildProject"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="2" x:Name="Workspace">
+   <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="210"/><RowDefinition Height="5"/><RowDefinition Height="220" MinHeight="95"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="222" MinWidth="145"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*" MinWidth="250"/><ColumnDefinition Width="5"/><ColumnDefinition Width="282" MinWidth="180"/></Grid.ColumnDefinitions>
+   <ContentControl x:Name="LeftSlot" Grid.Row="0" Grid.Column="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+   <GridSplitter Grid.Row="0" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
+   <Border Grid.Row="0" Grid.Column="2" Background="#171A20">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="37"/><RowDefinition Height="*"/><RowDefinition Height="25"/></Grid.RowDefinitions>
+     <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+      <DockPanel Margin="10,0">
+       <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+        <TextBlock Text="Scene" FontWeight="SemiBold"/>
+        <TextBlock x:Name="SceneLabel" Text="Courtyard" Foreground="{StaticResource Muted}" Margin="10,0,0,0"/>
+       </StackPanel>
+       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <CheckBox x:Name="GridToggle" Content="Grid" IsChecked="True" Checked="ViewportOption" Unchecked="ViewportOption" Margin="5,0"/>
+        <CheckBox x:Name="SnapToggle" Content="Snap" IsChecked="True" Margin="5,0"/>
+        <Button Style="{StaticResource Flat}" Content="Overlays ▾" Click="OverlayMenu"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <Grid Grid.Row="1" ClipToBounds="True">
+      <local:SceneViewport x:Name="Viewport" Focusable="True"/>
+      <Border Background="#EB24272D" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6"
+       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="3">
+       <StackPanel x:Name="ToolButtons" Orientation="Horizontal">
+        <Button Style="{StaticResource Flat}" Content="Select" Tag="Select" Click="ChooseTool"/>
+        <Button Style="{StaticResource Flat}" Content="Move" Tag="Move" Click="ChooseTool"/>
+        <Button Style="{StaticResource Flat}" Content="Rotate" Tag="Rotate" Click="ChooseTool"/>
+        <Button Style="{StaticResource Flat}" Content="Scale" Tag="Scale" Click="ChooseTool"/>
+       </StackPanel>
+      </Border>
+      <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
+       <Button Content="Frame" Click="FrameScene" ToolTip="Frame scene (F)"/>
+      </StackPanel>
+     </Grid>
+     <Border Grid.Row="2" Background="#1B1E23" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+      <DockPanel Margin="9,0">
+       <TextBlock x:Name="ViewportStatus" Text="2D  ·  100%" Foreground="{StaticResource Muted}" FontSize="11"/>
+       <TextBlock Text="Middle drag to pan  ·  Scroll to zoom" Foreground="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Right"/>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Row="0" Grid.Column="3" Width="5" HorizontalAlignment="Stretch"/>
+   <ContentControl x:Name="RightSlot" Grid.Row="0" Grid.Column="4" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+   <GridSplitter Grid.Row="1" Grid.ColumnSpan="5" Height="5" HorizontalAlignment="Stretch"/>
+   <ContentControl x:Name="BottomSlot" Grid.Row="2" Grid.ColumnSpan="5" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  </Grid>
+  <Border Grid.Row="3" Background="#1B1D22" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+   <DockPanel Margin="10,0">
+    <TextBlock x:Name="Status" Text="Ready" FontSize="11" Foreground="{StaticResource Muted}"/>
+    <TextBlock x:Name="DirtyLabel" Text="Scene saved" FontSize="11" Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
+   </DockPanel>
+  </Border>
+ </Grid>
+</Window>

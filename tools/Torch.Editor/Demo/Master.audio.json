@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "buses": [
+    {
+      "name": "Master",
+      "volume": 1
+    },
+    {
+      "name": "Effects",
+      "volume": 0.8
+    },
+    {
+      "name": "Music",
+      "volume": 0.6
+    }
+  ]
+}

@@ -39,6 +39,13 @@ public sealed class Engine
         var windowInitialized = false;
         var audioInitialized = false;
         var plugins = new Torch.Plugins.PluginHost();
+        var inspection = config.EnableEditorInspection && Environment.GetEnvironmentVariable("TORCH_INSPECT") == "1"
+            ? new Torch.Tooling.RuntimeInspection() : null;
+        if (inspection is not null)
+        {
+            scene.Profiler.Enabled = true;
+            Logger.MessageWritten += inspection.Log;
+        }
         try
         {
             if (config.Resizable)
@@ -62,17 +69,19 @@ public sealed class Engine
                 scene.Profiler.BeginFrame();
                 try
                 {
+                    var advance = inspection?.Advance() ?? true;
                     using (scene.Profiler.Measure("fixed"))
                     {
-                        elapsed += deltaTime;
+                        if (advance) elapsed += deltaTime;
                         while (elapsed >= config.FixedStep)
                         {
                             scene.FixedUpdate((float)config.FixedStep);
                             elapsed -= config.FixedStep;
                         }
                     }
-                    using (scene.Profiler.Measure("update"))
-                        scene.Update(deltaTime);
+                    if (advance)
+                        using (scene.Profiler.Measure("update"))
+                            scene.Update(deltaTime);
                     using (scene.Profiler.Measure("render"))
                     {
                         Raylib.BeginDrawing();
@@ -84,11 +93,13 @@ public sealed class Engine
                 finally
                 {
                     scene.Profiler.EndFrame();
+                    inspection?.Publish(scene);
                 }
             }
         }
         finally
         {
+            if (inspection is not null) Logger.MessageWritten -= inspection.Log;
             try
             {
                 try { plugins.Dispose(); }

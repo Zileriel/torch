@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon>Assets/torch.ico</ApplicationIcon>
+    <AssemblyName>Torch.Editor</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Features" Version="4.14.0" />
+    <ProjectReference Include="../Torch.Editor.Core/Torch.Editor.Core.csproj" />
+    <ProjectReference Include="../../src/Torch/Torch.csproj" />
+    <Compile Remove="Demo/**/*.cs" />
+    <Resource Include="Assets/torch-logo.png" />
+    <Content Include="Demo/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

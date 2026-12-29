@@ -13,6 +13,7 @@ public sealed class SceneDocument
     public string? Path { get; private set; }
     public JsonArray Objects => Root["objects"]!.AsArray();
     public bool Dirty => Serialize() != saved;
+    public string SavedSnapshot => saved;
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
 
