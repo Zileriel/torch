@@ -76,3 +76,5 @@ For sound and music playback, animated sprites, keyframe tracks, and easing, see
 For virtual resolutions, pixel snapping, cameras, shaders, and lighting, see [Rendering](API/RENDERING.md).
 
 For pathfinding, steering, state machines, and behavior trees, see [AI and navigation](API/AI_NAVIGATION.md).
+
+For a local multiplayer example, see [Networking](API/NETWORKING.md).

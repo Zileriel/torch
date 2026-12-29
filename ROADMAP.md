@@ -60,13 +60,13 @@ Add pathfinding, navigation graphs, steering, state machines, behavior trees, de
 
 Completion: common NPC behaviors can use reusable engine systems.
 
-## Phase 10 — Networking (next)
+## Phase 10 — Networking (complete)
 
 Add optional transport, connections, serialization, client-server communication, sessions, synchronization, and examples.
 
-Completion: a basic networked multiplayer game can be built.
+Completion: optional TCP/UDP transport, typed sessions, versioned messages, snapshot interpolation, and the network arena sample support a basic multiplayer game.
 
-## Phase 11 — Cinematics and sequencing
+## Phase 11 — Cinematics and sequencing (next)
 
 Add timelines, sequencers, camera and property animation, cutscenes, post-processing stacks, and timeline events.
 

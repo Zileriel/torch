@@ -18,6 +18,7 @@ dotnet run --project samples/IsometricSample
 dotnet run --project samples/RenderingSample
 dotnet run --project samples/UiSample
 dotnet run --project samples/AiSample
+dotnet run --project samples/NetworkSample -- server 7777
 ```
 
 The first command runs Torch Explorer: click **Start exploring**, then use WASD or arrow keys to collect four gold gems. The isometric sample uses the same keys to move and the mouse to pick tiles. Close the window or press Escape to exit.
@@ -75,7 +76,8 @@ Add controls to screen-space and world-space canvases. Torch includes layout pan
 - [Continuation context](docs/CONTEXT.md)
 - [Rendering and pixel art](docs/API/RENDERING.md)
 - [AI and navigation](docs/API/AI_NAVIGATION.md)
+- [Networking](docs/API/NETWORKING.md)
 
 ## Status
 
-Phases 1 through 9 are implemented. Phase 10 covers networking. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 10 are implemented. Phase 11 covers cinematics and sequencing. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

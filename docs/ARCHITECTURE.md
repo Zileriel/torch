@@ -15,8 +15,9 @@
 - `Animation/` provides sprite frame states, float keyframe tracks, and easing.
 - `Navigation/` provides graph search, grids, isometric adapters, convex meshes, and route visualization.
 - `AI/` provides steering, state machines, behavior trees, and a typed blackboard.
+- `Networking/` provides optional transports, versioned message serialization, game-thread session dispatch, and snapshot buffering.
 
-All runtime files continue to use the `Torch` namespace. The folders describe implementation areas without introducing namespace churn.
+Core runtime types use the `Torch` namespace. Subsystems also expose focused namespaces such as `Torch.Networking`.
 
 ## Runtime shape
 
@@ -57,6 +58,10 @@ The canvas lays out against the current scene viewport with an optional UI scale
 Raylib-cs supplies the native window, input polling, 2D drawing, texture upload, and native texture cleanup. Its types stay inside the engine assembly. `Scene.Renderer` draws each enabled camera into a logical view target in camera order. Each camera clips to its viewport and selects object layers. Objects draw in layer and draw order using optional materials. The renderer applies a light map per camera, runs world post effects through alternating targets, and draws screen-space UI afterward. It presents the result with the configured scale and maps pointer input back to the logical view.
 
 Point lights and polygon shadow casters are scene objects. Lighting builds a map in screen coordinates for each camera. The renderer owns its temporary targets. Applications own shaders and any render targets they create. Texture sampling defaults to nearest. See [Rendering](API/RENDERING.md) for view settings and API examples. Drawing still uses immediate object hooks; a dedicated sprite batch API and an alternate graphics backend remain future work.
+
+## Networking
+
+`NetworkSession` owns an `INetworkTransport` and dispatches polled events on the calling thread. `SocketTransport` runs asynchronous TCP and UDP I/O behind bounded queues. TCP carries framed reliable messages and supplies the token used to associate UDP endpoints. `MessageRegistry` maps explicit IDs and versions to JSON types. Games control simulation, validation, and synchronization policy. See [Networking](API/NETWORKING.md).
 
 ## Timing
 
