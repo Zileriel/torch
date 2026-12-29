@@ -13,7 +13,7 @@ public sealed class UiProgressBar : UiElement
 
     protected override void OnDraw(UiDrawingContext context)
     {
-        var theme = Canvas?.Theme ?? UiCanvas.DefaultTheme;
+        var theme = EffectiveTheme;
         context.FillRectangle(Bounds, TrackColor ?? theme.ProgressTrack);
         if (!float.IsFinite(Value) || !float.IsFinite(Maximum) || Maximum <= 0)
             return;

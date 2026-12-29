@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Torch.UI;
 
-public sealed class UiButton : UiElement
+public class UiButton : UiElement
 {
     public UiButton()
     {
@@ -11,6 +11,7 @@ public sealed class UiButton : UiElement
     }
 
     public string Text { get; set; } = string.Empty;
+    public bool IsSelected { get; set; }
     public int FontSize { get; set; } = 20;
     public UiThickness ContentPadding { get; set; } = new(12, 8, 12, 8);
     public event Action? Clicked;
@@ -21,9 +22,10 @@ public sealed class UiButton : UiElement
 
     protected override void OnDraw(UiDrawingContext context)
     {
-        var theme = Canvas?.Theme ?? UiCanvas.DefaultTheme;
+        var theme = EffectiveTheme;
         var background = !IsEnabledInTree ? theme.ButtonDisabled
             : IsPressed ? theme.ButtonPressed
+            : IsSelected ? theme.Accent
             : IsHovered ? theme.ButtonHover
             : theme.ButtonBackground;
         context.FillRectangle(Bounds, background);
@@ -59,6 +61,8 @@ public sealed class UiButton : UiElement
         if (IsEnabledInTree)
             Clicked?.Invoke();
     }
+
+    protected override void OnActivate() => Activate();
 
     protected override void OnFocusChanged(bool focused)
     {

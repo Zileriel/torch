@@ -2,7 +2,8 @@ using System.Numerics;
 
 namespace Torch.UI;
 
-public enum UiLayoutMode { Absolute, Horizontal, Vertical, Grid }
+public enum UiLayoutMode { Absolute, Horizontal, Vertical, Grid, Wrap }
+public enum UiDock { Left, Top, Right, Bottom, Fill }
 public enum UiAlignment { Start, Center, End, Stretch }
 public enum UiTextAlignment { Left, Center, Right }
 
@@ -32,6 +33,13 @@ public readonly record struct UiRect(float X, float Y, float Width, float Height
     public Vector2 Position => new(X, Y);
     public Vector2 Size => new(Width, Height);
     public bool Contains(Vector2 point) => point.X >= X && point.Y >= Y && point.X <= X + Width && point.Y <= Y + Height;
+    public UiRect Intersect(UiRect other)
+    {
+        var x = MathF.Max(X, other.X);
+        var y = MathF.Max(Y, other.Y);
+        return new(x, y, MathF.Max(0, MathF.Min(X + Width, other.X + other.Width) - x),
+            MathF.Max(0, MathF.Min(Y + Height, other.Y + other.Height) - y));
+    }
     public UiRect Inset(UiThickness thickness) => new(
         X + thickness.Left,
         Y + thickness.Top,
@@ -51,6 +59,8 @@ public sealed class UiTheme
     public Color MutedText { get; set; } = new(174, 186, 204, 255);
     public Color ProgressTrack { get; set; } = new(44, 49, 61, 255);
     public Color ProgressFill { get; set; } = new(76, 195, 139, 255);
+    public Color FieldBackground { get; set; } = new(35, 42, 56, 255);
+    public Color Accent { get; set; } = new(87, 147, 205, 255);
 }
 
 public sealed class UiPointerEvent(Vector2 position)

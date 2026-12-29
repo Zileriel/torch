@@ -16,6 +16,7 @@ dotnet build Torch.slnx
 dotnet run --project samples/Sample
 dotnet run --project samples/IsometricSample
 dotnet run --project samples/RenderingSample
+dotnet run --project samples/UiSample
 ```
 
 The first command runs Torch Explorer: click **Start exploring**, then use WASD or arrow keys to collect four gold gems. The isometric sample uses the same keys to move and the mouse to pick tiles. Close the window or press Escape to exit.
@@ -61,7 +62,7 @@ Implement `ISceneSerializable` on game objects that need to save custom state. T
 
 ## UI
 
-Add controls to the scene's screen-space canvas. Panels support absolute anchors, horizontal and vertical stacks, and grids. Automatic sizing, min/max sizes, padding, margins, alignment, buttons, keyboard focus, and pointer events are included. See [UI API](docs/API/UI.md).
+Add controls to screen-space and world-space canvases. Torch includes layout panels, virtual lists, text fields, sliders, dialogs, bindings, and transitions. See [UI API](docs/API/UI.md).
 
 ## Documentation
 
@@ -75,4 +76,4 @@ Add controls to the scene's screen-space canvas. Panels support absolute anchors
 
 ## Status
 
-Phases 1 through 7 are implemented. Phase 8 covers advanced UI. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 8 are implemented. Phase 9 covers AI and navigation. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

@@ -48,13 +48,13 @@ Add materials, shaders, render targets, particles, 2D lighting and shadows, post
 
 Completion: visual effects do not require replacing the rendering architecture.
 
-## Phase 8 — Advanced UI (next)
+## Phase 8 — Advanced UI (complete)
 
 Add themes, complex layouts, virtualized lists, advanced input, data binding, custom controls, world-space UI, and animations.
 
 Completion: UI supports complex game interfaces and future editor tooling.
 
-## Phase 9 — AI and navigation
+## Phase 9 — AI and navigation (next)
 
 Add pathfinding, navigation graphs, steering, state machines, behavior trees, debugging, and examples.
 

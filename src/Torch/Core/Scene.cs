@@ -13,6 +13,7 @@ public sealed class Scene : IDisposable
     private bool started;
     private bool disposed;
     private readonly List<Camera> cameras = [];
+    private readonly UiNavigation uiNavigation = new();
 
     public Scene(Logger? logger = null, string? assetDirectory = null, int viewportWidth = 960, int viewportHeight = 540)
     {
@@ -33,6 +34,7 @@ public sealed class Scene : IDisposable
     public bool SnapCamera { get; private set; }
     public bool SnapSprites { get; private set; }
     public Renderer Renderer { get; }
+    public bool UiCapturesKeyboard => UI.CapturesKeyboard || objects.OfType<WorldCanvas>().Any(canvas => canvas.Enabled && canvas.Canvas.CapturesKeyboard);
     public IReadOnlyList<GameObject> Objects => objects;
     public AssetCache Assets { get; }
     public Scheduler Scheduler { get; } = new();
@@ -124,7 +126,7 @@ public sealed class Scene : IDisposable
         foreach (var gameObject in objects.ToArray())
             if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
                 gameObject.Update(deltaTime);
-        UI.Update(deltaTime);
+        UpdateUI(deltaTime);
         Audio.Update();
         Scheduler.Advance(deltaTime);
     }
@@ -147,7 +149,10 @@ public sealed class Scene : IDisposable
                 material?.Begin();
                 try
                 {
-                    gameObject.Draw();
+                    if (gameObject is WorldCanvas worldCanvas)
+                        worldCanvas.DrawInCamera(camera, viewport, SnapCamera);
+                    else
+                        gameObject.Draw();
                     drawn++;
                 }
                 finally
@@ -168,6 +173,55 @@ public sealed class Scene : IDisposable
     {
         UI.Layout(new Vector2(width, height));
         UI.Draw();
+    }
+
+    private void UpdateUI(float deltaTime)
+    {
+        var worldCanvases = objects.OfType<WorldCanvas>().Where(canvas => canvas.Enabled && !canvas.IsDisposed)
+            .OrderBy(canvas => canvas.RenderLayer).ThenBy(canvas => canvas.DrawOrder).ToArray();
+        UI.UpdateElements(deltaTime);
+        UI.Layout(ViewSize);
+        foreach (var canvas in worldCanvases)
+        {
+            canvas.Canvas.Layout(canvas.Size);
+            canvas.Canvas.UpdateElements(deltaTime);
+        }
+        var input = UiCanvas.ReadInput(uiNavigation, deltaTime);
+        var world = ScreenToWorld(input.Pointer);
+        var pointerCanvas = UI.HasPointerCapture ? UI : worldCanvases.Select(item => item.Canvas).FirstOrDefault(canvas => canvas.HasPointerCapture);
+        if (pointerCanvas is null)
+        {
+            if (UI.HasTarget(input.Pointer))
+                pointerCanvas = UI;
+            else
+            {
+                var viewport = Camera.GetViewport((int)ViewSize.X, (int)ViewSize.Y);
+                var inViewport = Camera.Enabled && new UiRect(viewport.X, viewport.Y, viewport.Width, viewport.Height).Contains(input.Pointer);
+                pointerCanvas = inViewport ? worldCanvases.Reverse().FirstOrDefault(canvas =>
+                    (Camera.LayerMask & (1u << canvas.RenderLayer)) != 0 && canvas.Canvas.HasTarget(canvas.ToLocal(world)))?.Canvas ?? UI : UI;
+            }
+        }
+        if (input.Pressed)
+        {
+            if (pointerCanvas != UI)
+            {
+                UI.DismissPopups();
+                UI.ClearFocus();
+            }
+            foreach (var canvas in worldCanvases)
+                if (canvas.Canvas != pointerCanvas)
+                {
+                    canvas.Canvas.DismissPopups();
+                    canvas.Canvas.ClearFocus();
+                }
+        }
+        var keyboardCanvas = input.Pressed ? pointerCanvas : UI.FocusedElement is not null ? UI
+            : worldCanvases.Select(canvas => canvas.Canvas).FirstOrDefault(canvas => canvas.FocusedElement is not null) ?? UI;
+        var outside = new Vector2(float.MinValue);
+        input.Apply(UI, pointerCanvas == UI ? input.Pointer : outside, pointerCanvas == UI, keyboardCanvas == UI);
+        foreach (var canvas in worldCanvases)
+            input.Apply(canvas.Canvas, pointerCanvas == canvas.Canvas ? canvas.ToLocal(world) : outside,
+                pointerCanvas == canvas.Canvas, keyboardCanvas == canvas.Canvas);
     }
 
     public void Dispose()

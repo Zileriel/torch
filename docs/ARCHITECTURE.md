@@ -44,9 +44,9 @@ All runtime files continue to use the `Torch` namespace. The folders describe im
 
 ## UI
 
-`Scene.UI` is a retained, screen-space canvas drawn after world rendering and outside the scene camera. Its `UiElement` tree owns layout, visibility, enabled state, focus, and pointer routing. `UiPanel` arranges children in absolute, horizontal, vertical, or grid mode. `UiLabel`, `UiButton`, and `UiProgressBar` are built-in controls. Buttons receive bubbled pointer events and keyboard activation through the canvas focus manager.
+`Scene.UI` is a retained, screen-space canvas drawn after world rendering and outside the scene camera. Its `UiElement` tree owns layout, visibility, enabled state, focus, and pointer routing. Panels support absolute, stack, grid, wrap, and dock layouts. Scroll views clip their content and virtual lists recycle visible rows. Controls use inherited themes and support bindings and transitions.
 
-The canvas lays out against the current scene viewport. Anchors position absolute children relative to their parent; stack and grid layouts allocate available space without game code calculating each child position. `UiTheme` supplies shared control colors. Custom controls can derive from `UiElement` and draw through `UiDrawingContext`.
+The canvas lays out against the current scene viewport with an optional UI scale. Focus supports keyboard, D-pad, and left stick navigation. `WorldCanvas` draws a separate canvas in the world pass and routes pointer input through the primary camera. Screen-space UI takes pointer priority. Custom controls can derive from `UiElement` or `UiPanel` and draw through `UiDrawingContext`. See [UI](API/UI.md) for the controls and binding API.
 
 ## Rendering and platform boundary
 
@@ -63,7 +63,7 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 - One active scene per engine run supports multiple ordered cameras.
 - Scene membership is flat for update order even though transforms are hierarchical. Rendering sorts by layer and draw order.
 - Text uses the backend default font and is drawn in world space without rotation or scale.
-- UI currently supports screen-space only; clipping, scrolling, text entry, data binding, and advanced themes are later work.
+- World canvas transform rotation and scale are ignored. Operating system accessibility bridges remain future work.
 - Texture loading is synchronous and textures are explicitly owned by game code.
 - Prefabs describe one object at a time; nested prefab graphs and hot reload are not implemented.
 - Scene persistence is versioned JSON, but persistence compatibility across future schema changes is not established yet.

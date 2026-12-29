@@ -14,8 +14,22 @@ public static class Input
     public static bool IsGamepadAvailable(int gamepad) => Raylib.IsGamepadAvailable(gamepad);
     public static bool WasGamepadPressed(int gamepad, GamepadButton button) =>
         Raylib.IsGamepadButtonPressed(gamepad, ToNative(button));
+    public static float GetGamepadAxis(int gamepad, GamepadAxis axis) => Raylib.GetGamepadAxisMovement(gamepad, axis switch
+    {
+        GamepadAxis.LeftX => Raylib_cs.GamepadAxis.LeftX, GamepadAxis.LeftY => Raylib_cs.GamepadAxis.LeftY,
+        GamepadAxis.RightX => Raylib_cs.GamepadAxis.RightX, GamepadAxis.RightY => Raylib_cs.GamepadAxis.RightY,
+        GamepadAxis.LeftTrigger => Raylib_cs.GamepadAxis.LeftTrigger, GamepadAxis.RightTrigger => Raylib_cs.GamepadAxis.RightTrigger,
+        _ => throw new ArgumentOutOfRangeException(nameof(axis))
+    });
     public static Vector2 MousePosition => Presentation is { } area ? area.ToView(Raylib.GetMousePosition()) : Raylib.GetMousePosition();
     public static bool IsMouseInView => Presentation is not { } area || area.Contains(Raylib.GetMousePosition());
+    public static float MouseWheel => Raylib.GetMouseWheelMove();
+    public static int ReadCharacter() => Raylib.GetCharPressed();
+    public static string ClipboardText
+    {
+        get => Raylib.GetClipboardText_() ?? string.Empty;
+        set => Raylib.SetClipboardText(value ?? string.Empty);
+    }
 
     private static KeyboardKey ToNative(Key key) => key switch
     {
@@ -23,6 +37,10 @@ public static class Input
         Key.Left => KeyboardKey.Left, Key.Right => KeyboardKey.Right, Key.Up => KeyboardKey.Up,
         Key.Down => KeyboardKey.Down, Key.Space => KeyboardKey.Space, Key.Tab => KeyboardKey.Tab,
         Key.Enter => KeyboardKey.Enter, Key.Escape => KeyboardKey.Escape,
+        Key.Backspace => KeyboardKey.Backspace, Key.Delete => KeyboardKey.Delete, Key.Home => KeyboardKey.Home,
+        Key.End => KeyboardKey.End, Key.LeftControl => KeyboardKey.LeftControl, Key.RightControl => KeyboardKey.RightControl,
+        Key.LeftShift => KeyboardKey.LeftShift, Key.RightShift => KeyboardKey.RightShift,
+        Key.C => KeyboardKey.C, Key.X => KeyboardKey.X, Key.V => KeyboardKey.V,
         _ => throw new ArgumentOutOfRangeException(nameof(key))
     };
 
@@ -45,6 +63,7 @@ public static class Input
     };
 }
 
-public enum Key { A, D, S, W, Left, Right, Up, Down, Space, Tab, Enter, Escape }
+public enum Key { A, D, S, W, Left, Right, Up, Down, Space, Tab, Enter, Escape, Backspace, Delete, Home, End, LeftControl, RightControl, LeftShift, RightShift, C, X, V }
 public enum MouseButton { Left, Right }
 public enum GamepadButton { Up, Right, Down, Left, Confirm, Cancel }
+public enum GamepadAxis { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger }

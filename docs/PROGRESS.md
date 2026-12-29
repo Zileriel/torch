@@ -55,3 +55,9 @@ Added scene-owned audio with effects/music buses, cached sound and music assets,
 Added ordered cameras and viewports, render layers, materials and shader uniforms, render targets, world post effects, point lighting with polygon shadows, particle emitters, and render statistics. The frame pipeline supports a logical view resolution, integer scaling, letterboxing, pointer conversion, camera and sprite snapping, and nearest texture sampling. Scene and prefab persistence include render order, and scenes preserve camera settings.
 
 The rendering lab demonstrates the virtual view, inset camera, lights, shadows, shader, and particle bursts. Its native window was inspected on Windows. The solution builds cleanly and the automated suite passes. GPU performance and other desktop platforms have not been measured. Phase 8 is next.
+
+## Completed milestone: Phase 8 advanced UI
+
+Added scrolling and clipping, virtual lists, wrapping and dock layouts, tabs, dialogs, popups, windows, tree views, color pickers, text fields, sliders, dropdowns, checkboxes, and radio groups. UI supports inherited themes, scaling, tooltips, bindings, opacity and position animations, and world canvases. Input includes spatial focus navigation, gamepad stick and D-pad navigation, text selection and clipboard editing.
+
+The interface lab demonstrates bindings, a virtual inventory, a tree, a modal dialog, and a world control. The native window was inspected on Windows. The solution builds without warnings and all 54 tests pass. Operating system accessibility bridges and world canvas rotation and scale remain future work.

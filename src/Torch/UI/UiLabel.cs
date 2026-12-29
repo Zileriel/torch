@@ -24,6 +24,6 @@ public sealed class UiLabel : UiElement
             _ => Bounds.X
         };
         context.DrawText(Text, (int)x, (int)(Bounds.Y + (Bounds.Height - FontSize) / 2), FontSize,
-            Tint ?? Canvas?.Theme.Text ?? UiCanvas.DefaultTheme.Text);
+            Tint ?? EffectiveTheme.Text);
     }
 }
