@@ -14,17 +14,19 @@ namespace Torch.Editor;
 public partial class MainWindow
 {
     private readonly TabControl workTabs = new();
-    private readonly WrapPanel assetCards = new();
-    private readonly TextBox assetSearch = new() { Width = 180, ToolTip = "Search assets and tags" };
+    private readonly StackPanel assetCards = new();
+    private readonly List<Border> renderedCards = new();
+    private readonly Dictionary<string, (DateTime Stamp, ImageSource Image)> thumbnailCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly TextBox assetSearch = new() { ToolTip = "Search assets and tags" };
+    private readonly ComboBox assetFilter = new() { Margin = new(0, 0, 0, 8) };
     private readonly TextBlock assetInfo = Text("Indexing…", 11, "#A0A6B1");
     private IReadOnlyList<IndexedAsset> assets = [];
     private IndexedAsset? activeAsset;
     private FileSystemWatcher? watcher;
     private readonly DispatcherTimer indexDelay = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private int indexGeneration;
-    private FrameworkElement? workspacePanel;
+    private FrameworkElement? workspacePanel, assetPanel;
     private readonly Dictionary<string, FrameworkElement> panels = new();
-    private readonly string[] slots = ["Scene tree", "Inspector", "Workspace"];
     private Point dragOrigin;
     private Process? running;
     private readonly List<string> logs = [];
@@ -51,19 +53,21 @@ public partial class MainWindow
     private void InitializeWorkspace()
     {
         var root = new DockPanel();
-        var header = PanelHeader(Header("Workspace"));
+        var header = PanelHeader(Header("Output"));
         MakeDockable(header, "Workspace");
         DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         root.Children.Add(workTabs);
         workspacePanel = Surface(root);
         panels["Scene tree"] = scenePanel!;
         panels["Inspector"] = inspectorPanel!;
-        panels["Workspace"] = workspacePanel;
+        panels["Output"] = workspacePanel;
         BottomSlot.Content = workspacePanel;
         BuildAssetTab();
+        panels["Assets"] = assetPanel!;
+        RightSlot.Content = assetPanel;
         InitializeTools();
         indexDelay.Tick += (_, _) => { indexDelay.Stop(); _ = Reindex(); };
-        foreach (var slot in new[] { LeftSlot, RightSlot, BottomSlot })
+        foreach (var slot in new[] { LeftSlot, InspectorSlot, RightSlot, BottomSlot })
         {
             slot.AllowDrop = true;
             slot.DragOver += (_, e) => { if (e.Data.GetDataPresent("TorchPanel")) { e.Effects = DragDropEffects.Move; e.Handled = true; } };
@@ -89,7 +93,7 @@ public partial class MainWindow
         header.MouseRightButtonUp += (_, _) =>
         {
             var menu = new ContextMenu { PlacementTarget = header };
-            foreach (var (label, slot) in new[] { ("Dock left", LeftSlot), ("Dock right", RightSlot), ("Dock bottom", BottomSlot) })
+            foreach (var (label, slot) in new[] { ("Dock upper left", LeftSlot), ("Dock lower left", InspectorSlot), ("Dock right", RightSlot), ("Dock bottom", BottomSlot) })
             {
                 var item = new MenuItem { Header = label };
                 item.Click += (_, _) => DockPanelAt(name, slot);
@@ -101,7 +105,7 @@ public partial class MainWindow
 
     private void DockPanelAt(string name, ContentControl target)
     {
-        var all = new[] { LeftSlot, RightSlot, BottomSlot };
+        var all = new[] { LeftSlot, InspectorSlot, RightSlot, BottomSlot };
         if (!panels.TryGetValue(name, out var panel)) return;
         var source = all.FirstOrDefault(s => ReferenceEquals(s.Content, panel));
         if (source is null || source == target) return;
@@ -112,21 +116,26 @@ public partial class MainWindow
     }
     private void ResetLayout()
     {
-        LeftSlot.Content = null; RightSlot.Content = null; BottomSlot.Content = null;
-        LeftSlot.Content = scenePanel; RightSlot.Content = inspectorPanel; BottomSlot.Content = workspacePanel;
-        Workspace.ColumnDefinitions[0].Width = new(222);
-        Workspace.ColumnDefinitions[4].Width = new(282);
-        Workspace.RowDefinitions[2].Height = new(240);
+        LeftSlot.Content = null; InspectorSlot.Content = null; RightSlot.Content = null; BottomSlot.Content = null;
+        LeftSlot.Content = scenePanel; InspectorSlot.Content = inspectorPanel; RightSlot.Content = assetPanel; BottomSlot.Content = workspacePanel;
+        Workspace.ColumnDefinitions[0].Width = new(270);
+        Workspace.ColumnDefinitions[4].Width = new(310);
+        LeftWorkspace.RowDefinitions[0].Height = new(0.9, GridUnitType.Star);
+        LeftWorkspace.RowDefinitions[2].Height = new(1.1, GridUnitType.Star);
+        CenterWorkspace.RowDefinitions[2].Height = new(220);
         SaveLayout();
     }
-    private sealed record LayoutState(string Left, string Right, string Bottom, double LeftWidth, double RightWidth, double BottomHeight);
+    private sealed record LayoutState(int Version, string Left, string Inspector, string Right, string Bottom,
+        double LeftWidth, double RightWidth, double BottomHeight, double SceneFraction);
     private void SaveLayout()
     {
         string NameOf(ContentControl slot) => panels.First(p => ReferenceEquals(p.Value, slot.Content)).Key;
         try
         {
-            var state = new LayoutState(NameOf(LeftSlot), NameOf(RightSlot), NameOf(BottomSlot),
-                Workspace.ColumnDefinitions[0].ActualWidth, Workspace.ColumnDefinitions[4].ActualWidth, Workspace.RowDefinitions[2].ActualHeight);
+            var state = new LayoutState(2, NameOf(LeftSlot), NameOf(InspectorSlot), NameOf(RightSlot), NameOf(BottomSlot),
+                Workspace.ColumnDefinitions[0].ActualWidth, Workspace.ColumnDefinitions[4].ActualWidth,
+                CenterWorkspace.RowDefinitions[2].ActualHeight,
+                LeftWorkspace.RowDefinitions[0].ActualHeight / Math.Max(1, LeftWorkspace.ActualHeight - 4));
             AtomicFile.Write(settingsPath, JsonSerializer.Serialize(state));
         }
         catch (IOException ex) { Status.Text = ex.Message; }
@@ -137,13 +146,17 @@ public partial class MainWindow
         try
         {
             var state = JsonSerializer.Deserialize<LayoutState>(File.ReadAllText(settingsPath));
-            if (state is null || new[] { state.Left, state.Right, state.Bottom }.Distinct().Count() != 3 ||
-                !panels.ContainsKey(state.Left) || !panels.ContainsKey(state.Right) || !panels.ContainsKey(state.Bottom)) return;
-            LeftSlot.Content = null; RightSlot.Content = null; BottomSlot.Content = null;
-            LeftSlot.Content = panels[state.Left]; RightSlot.Content = panels[state.Right]; BottomSlot.Content = panels[state.Bottom];
-            Workspace.ColumnDefinitions[0].Width = new(Math.Clamp(state.LeftWidth, 145, 500));
-            Workspace.ColumnDefinitions[4].Width = new(Math.Clamp(state.RightWidth, 180, 500));
-            Workspace.RowDefinitions[2].Height = new(Math.Clamp(state.BottomHeight, 185, 300));
+            if (state is null || state.Version != 2 || new[] { state.Left, state.Inspector, state.Right, state.Bottom }.Distinct().Count() != 4 ||
+                !new[] { state.Left, state.Inspector, state.Right, state.Bottom }.All(panels.ContainsKey)) return;
+            LeftSlot.Content = null; InspectorSlot.Content = null; RightSlot.Content = null; BottomSlot.Content = null;
+            LeftSlot.Content = panels[state.Left]; InspectorSlot.Content = panels[state.Inspector];
+            RightSlot.Content = panels[state.Right]; BottomSlot.Content = panels[state.Bottom];
+            Workspace.ColumnDefinitions[0].Width = new(Math.Clamp(state.LeftWidth, 175, 500));
+            Workspace.ColumnDefinitions[4].Width = new(Math.Clamp(state.RightWidth, 200, 500));
+            CenterWorkspace.RowDefinitions[2].Height = new(Math.Clamp(state.BottomHeight, 110, 500));
+            var fraction = Math.Clamp(state.SceneFraction, .2, .8);
+            LeftWorkspace.RowDefinitions[0].Height = new(fraction, GridUnitType.Star);
+            LeftWorkspace.RowDefinitions[2].Height = new(1 - fraction, GridUnitType.Star);
         }
         catch (Exception ex) when (ex is IOException or JsonException or ArgumentException) { Status.Text = "Workspace layout could not be restored."; }
     }
@@ -175,7 +188,12 @@ public partial class MainWindow
         {
             var result = await Task.Run(() => ProjectIndex.Scan(root));
             if (generation != indexGeneration || root != projectRoot) return;
-            assets = result; RenderAssets();
+            assets = result;
+            var previousKind = assetFilter.SelectedItem?.ToString();
+            assetFilter.Items.Clear(); assetFilter.Items.Add("All asset types");
+            foreach (var kind in assets.Select(a => a.Kind).Distinct().Order()) assetFilter.Items.Add(kind);
+            assetFilter.SelectedItem = previousKind is not null && assetFilter.Items.Contains(previousKind) ? previousKind : "All asset types";
+            RenderAssets();
             foreach (var editor in editors.Values) editor.CheckExternal();
             if (document.Path is { } path && File.Exists(path) && !document.Dirty)
             {
@@ -192,43 +210,71 @@ public partial class MainWindow
     }
     private void BuildAssetTab()
     {
-        var panel = new DockPanel { Margin = new(10, 7, 10, 5) };
-        var top = new DockPanel { LastChildFill = false, Margin = new(0, 0, 0, 7) };
-        var search = assetSearch;
-        search.TextChanged += (_, _) => RenderAssets();
-        top.Children.Add(search);
-        top.Children.Add(Button("Import", ImportAsset, false));
-        top.Children.Add(Button("Folder", OpenProjectFolder));
-        top.Children.Add(Button("Refresh", () => _ = Reindex()));
-        DockPanel.SetDock(top, Dock.Top); panel.Children.Add(top);
-        DockPanel.SetDock(assetInfo, Dock.Bottom); panel.Children.Add(assetInfo);
-        assetCards.Orientation = Orientation.Horizontal;
-        panel.Children.Add(new ScrollViewer { Content = assetCards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        workTabs.Items.Add(new TabItem { Header = "Assets", Content = panel });
+        var panel = new DockPanel();
+        var import = Button("Import", ImportAsset); import.Content = null; import.ToolTip = "Import assets";
+        var refresh = Button("Refresh", () => _ = Reindex()); refresh.Content = null; refresh.ToolTip = "Refresh index";
+        var header = PanelHeader(Header("Assets", refresh, import));
+        MakeDockable(header, "Assets"); DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
+        var controls = new StackPanel { Margin = new(10, 10, 10, 2) };
+        var search = new Grid { Margin = new(0, 0, 0, 8) };
+        assetSearch.Padding = new(29, 6, 8, 6);
+        search.Children.Add(assetSearch);
+        var searchIcon = Icon("search", "#9AA5B5", 15);
+        searchIcon.HorizontalAlignment = HorizontalAlignment.Left; searchIcon.Margin = new(9, 0, 0, 0); searchIcon.IsHitTestVisible = false;
+        search.Children.Add(searchIcon);
+        var hint = Text("Search assets or tags", 12, "#8793A4");
+        hint.Margin = new(30, 0, 0, 0); hint.IsHitTestVisible = false; search.Children.Add(hint);
+        assetSearch.TextChanged += (_, _) => { hint.Visibility = assetSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; RenderAssets(); };
+        controls.Children.Add(search);
+        assetFilter.Items.Add("All asset types"); assetFilter.SelectedIndex = 0;
+        assetFilter.SelectionChanged += (_, _) => RenderAssets(); controls.Children.Add(assetFilter);
+        var location = IconLabel("Project files", "folder");
+        location.Margin = new(0, 3, 0, 8); controls.Children.Add(location);
+        DockPanel.SetDock(controls, Dock.Top); panel.Children.Add(controls);
+        assetInfo.Margin = new(10, 5, 10, 7); assetInfo.TextTrimming = TextTrimming.CharacterEllipsis;
+        var footer = new Border { Background = Brush("Shell"), BorderBrush = Brush("Line"), BorderThickness = new(0, 1, 0, 0), Child = assetInfo };
+        DockPanel.SetDock(footer, Dock.Bottom); panel.Children.Add(footer);
+        assetCards.Margin = new(9, 0, 3, 0);
+        panel.Children.Add(new ScrollViewer { Content = assetCards, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
+        assetPanel = Surface(panel);
     }
     private void RenderAssets()
     {
-        assetCards.Children.Clear();
+        if (assetFilter.Items.Count == 0) return;
+        assetCards.Children.Clear(); renderedCards.Clear();
         var query = assetSearch.Text.Trim();
         var visible = assets.Where(a => query.Length == 0 || a.RelativePath.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             a.Kind.Contains(query, StringComparison.OrdinalIgnoreCase) || a.Tags.Any(t => t.Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
-        foreach (var asset in visible)
+        var kind = assetFilter.SelectedItem?.ToString();
+        if (kind is not null && kind != "All asset types") visible = visible.Where(a => a.Kind == kind).ToArray();
+        var cards = new WrapPanel();
+        assetCards.Children.Add(cards);
+        foreach (var group in visible.GroupBy(a => a.Kind).OrderBy(g => g.Key == "Scene" ? 0 : 1).ThenBy(g => g.Key))
         {
+          foreach (var asset in group)
+          {
             var stack = new StackPanel();
             stack.Children.Add(AssetThumbnail(asset));
-            var name = Text(Path.GetFileName(asset.RelativePath), 12); name.Margin = new(1, 5, 1, 0);
+            var fileName = Path.GetFileName(asset.RelativePath);
+            var suffix = group.Key switch { "Scene" => ".scene.json", "Tile map" => ".tilemap.json",
+                "Timeline" => ".timeline.json", "State machine" => ".state.json", "UI layout" => ".ui.json",
+                "Audio mixer" => ".audio.json", _ => Path.GetExtension(fileName) };
+            if (fileName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) fileName = fileName[..^suffix.Length];
+            var name = Text(fileName, 13); name.FontWeight = FontWeights.SemiBold; name.Margin = new(2, 6, 2, 0);
             stack.Children.Add(name);
-            stack.Children.Add(Text(asset.Kind, 10, "#A0A6B1"));
+            var meta = Text(asset.Kind, 10, "#9AA5B5"); meta.Margin = new(2, 2, 2, 2); stack.Children.Add(meta);
             var card = new Border
             {
-                Width = 126, Margin = new(0, 0, 8, 6), Padding = new(5), CornerRadius = new(5),
-                BorderThickness = new(1), BorderBrush = Brush("Line"), Background = Brush("Raised"), Child = stack,
+                Width = 135, Margin = new(0, 0, 6, 7), Padding = new(5), CornerRadius = new(6),
+                BorderThickness = new(1), BorderBrush = ReferenceEquals(activeAsset, asset) ? Brush("Accent") : Brush("Line"), Background = Brush("Raised"), Child = stack,
                 ToolTip = asset.RelativePath
             };
+            card.MouseEnter += (_, _) => { if (!ReferenceEquals(activeAsset, asset)) card.BorderBrush = Color("#718096"); };
+            card.MouseLeave += (_, _) => { if (!ReferenceEquals(activeAsset, asset)) card.BorderBrush = Brush("Line"); };
             card.MouseLeftButtonUp += (_, _) =>
             {
                 activeAsset = asset;
-                foreach (var child in assetCards.Children.OfType<Border>()) child.BorderBrush = Brush("Line");
+                foreach (var child in renderedCards) child.BorderBrush = Brush("Line");
                 card.BorderBrush = Brush("Accent"); ShowAssetInfo(asset);
             };
             card.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) OpenAsset(asset); };
@@ -242,13 +288,27 @@ public partial class MainWindow
                 var item = new MenuItem { Header = label }; item.Click += (_, _) => action(); menu.Items.Add(item);
             }
             card.ContextMenu = menu;
-            assetCards.Children.Add(card);
+            renderedCards.Add(card); cards.Children.Add(card);
+          }
         }
-        assetInfo.Text = $"{visible.Length} assets  ·  Double-click to open  ·  Right-click for actions";
+        if (visible.Length == 0)
+        {
+            var empty = Text("No matching assets", 13, "#9AA5B5"); empty.Margin = new(4, 18, 0, 0); assetCards.Children.Add(empty);
+        }
+        assetInfo.Text = $"{visible.Length} assets  ·  Double-click to open";
     }
+    private static string AssetIcon(string kind) => kind switch
+    {
+        "Script" => "script", "Image" => "image", "Audio" or "Audio mixer" => "sound",
+        "Shader" => "shader", "Tile map" => "grid", "Timeline" or "State machine" => "runtime",
+        "UI layout" => "assets", _ => "scene"
+    };
     private FrameworkElement AssetThumbnail(IndexedAsset asset)
     {
         var path = Path.Combine(projectRoot, asset.RelativePath);
+        var stamp = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+        if (thumbnailCache.TryGetValue(path, out var cached) && cached.Stamp == stamp)
+            return ThumbnailImage(cached.Image);
         if (asset.Kind == "Image")
         {
             try
@@ -256,7 +316,8 @@ public partial class MainWindow
                 var image = new System.Windows.Media.Imaging.BitmapImage();
                 image.BeginInit(); image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
                 image.UriSource = new Uri(path); image.DecodePixelWidth = 128; image.EndInit(); image.Freeze();
-                return new Image { Source = image, Height = 50, Stretch = Stretch.Uniform };
+                thumbnailCache[path] = (stamp, image);
+                return ThumbnailImage(image);
             }
             catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException) { }
         }
@@ -282,15 +343,29 @@ public partial class MainWindow
                 }
                 drawing.ClipGeometry = new RectangleGeometry(new(0, 0, 880, 460));
                 drawing.Freeze();
-                return new Border { Background = Color("#28352D"), Height = 50, Child = new Image { Source = new DrawingImage(drawing), Stretch = Stretch.Uniform } };
+                var image = new DrawingImage(drawing); image.Freeze(); thumbnailCache[path] = (stamp, image);
+                return ThumbnailImage(image);
             }
             catch (Exception ex) when (ex is IOException or JsonException or InvalidDataException or InvalidOperationException) { }
         }
-        var kindIcon = asset.Kind == "Script" ? "script" : asset.Kind == "Audio" || asset.Kind == "Audio mixer" ? "sound" : "scene";
-        return new Border { Height = 50, Background = Color("#22262D"), CornerRadius = new(3),
-            Child = new ContentControl { Content = Icon(kindIcon, asset.Kind == "Script" ? "#88AEDD" : "#B5A08B", 25),
-                HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center } };
+        var tint = asset.Kind switch
+        {
+            "Script" => "#83ADEF", "Shader" => "#BD9BEC", "Audio" or "Audio mixer" => "#71C6B4",
+            "Tile map" => "#E1AD68", "Timeline" or "State machine" => "#E798A9", _ => "#93AEC4"
+        };
+        var gradient = new LinearGradientBrush(Color("#303949").Color, Color("#202630").Color, 45);
+        var tile = new Grid { Background = gradient, ClipToBounds = true };
+        var ring = new Border { Width = 48, Height = 48, CornerRadius = new(12), BorderBrush = Color(tint),
+            BorderThickness = new(1), Opacity = .38, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        tile.Children.Add(ring);
+        tile.Children.Add(Icon(AssetIcon(asset.Kind), tint, 27));
+        return new Border { Height = 74, CornerRadius = new(4), ClipToBounds = true, Child = tile };
     }
+    private static FrameworkElement ThumbnailImage(ImageSource source) => new Border
+    {
+        Height = 74, Background = Color("#1C2129"), CornerRadius = new(4), ClipToBounds = true,
+        Child = new Image { Source = source, Stretch = Stretch.Uniform }
+    };
     private void ShowAssetInfo(IndexedAsset asset) => assetInfo.Text =
         $"{asset.RelativePath}  ·  {asset.Bytes / 1024.0:F1} KB  ·  {asset.Dependencies.Length} dependencies  ·  {string.Join(", ", asset.Tags)}";
     private void EditTags(IndexedAsset asset)

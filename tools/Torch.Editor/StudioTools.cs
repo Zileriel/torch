@@ -19,6 +19,8 @@ public partial class MainWindow
         IsReadOnly = true, AcceptsReturn = true, FontFamily = new("Cascadia Mono, Consolas"),
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0)
     };
+    private readonly StackPanel consoleEmpty = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     private readonly StackPanel runtimeInfo = new() { Margin = new(8) };
     private readonly TextBlock profileLabel = Text("Run a game to capture frame timings.", 13, "#A0A6B1");
     private readonly Polyline graph = new() { Stroke = Color("#F16A46"), StrokeThickness = 2 };
@@ -30,9 +32,14 @@ public partial class MainWindow
     {
         var consolePanel = new DockPanel();
         var consoleBar = new StackPanel { Orientation = Orientation.Horizontal };
-        consoleBar.Children.Add(Button("Clear", () => { logs.Clear(); console.Clear(); }));
-        DockPanel.SetDock(consoleBar, Dock.Top); consolePanel.Children.Add(consoleBar); consolePanel.Children.Add(console);
-        workTabs.Items.Add(new TabItem { Header = "Console", Content = consolePanel });
+        consoleBar.Children.Add(Button("Clear", () => { logs.Clear(); console.Clear(); consoleEmpty.Visibility = Visibility.Visible; }));
+        DockPanel.SetDock(consoleBar, Dock.Top); consolePanel.Children.Add(consoleBar);
+        var consoleBody = new Grid();
+        consoleBody.Children.Add(console);
+        consoleEmpty.Children.Add(Icon("console", "#728195", 20));
+        var emptyText = Text("Console is clear", 13, "#9AA5B5"); emptyText.Margin = new(8, 0, 0, 0); consoleEmpty.Children.Add(emptyText);
+        consoleBody.Children.Add(consoleEmpty); consolePanel.Children.Add(consoleBody);
+        workTabs.Items.Add(new TabItem { Header = IconLabel("Console", "console"), Tag = "Console", Content = consolePanel });
         var profile = new DockPanel { Margin = new(10, 7, 10, 5) };
         var bar = new StackPanel { Orientation = Orientation.Horizontal };
         bar.Children.Add(profileLabel);
@@ -41,7 +48,7 @@ public partial class MainWindow
         graphCanvas.Children.Add(graph);
         profile.Children.Add(graphCanvas);
         graphCanvas.SizeChanged += (_, _) => DrawGraph();
-        workTabs.Items.Add(new TabItem { Header = "Profiler", Content = profile });
+        workTabs.Items.Add(new TabItem { Header = IconLabel("Profiler", "profiler"), Tag = "Profiler", Content = profile });
         var runtime = new DockPanel();
         var controls = new StackPanel { Orientation = Orientation.Horizontal };
         controls.Children.Add(Button("Pause", () => RuntimeCommand("pause")));
@@ -49,12 +56,13 @@ public partial class MainWindow
         controls.Children.Add(Button("Step", () => RuntimeCommand("step")));
         DockPanel.SetDock(controls, Dock.Top); runtime.Children.Add(controls);
         runtime.Children.Add(new ScrollViewer { Content = runtimeInfo, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        workTabs.Items.Add(new TabItem { Header = "Runtime", Content = runtime });
+        workTabs.Items.Add(new TabItem { Header = IconLabel("Runtime", "runtime"), Tag = "Runtime", Content = runtime });
     }
 
     private void OpenTool(string kind)
     {
-        if (kind is "Assets" or "Console" or "Profiler")
+        if (kind == "Assets") { assetSearch.Focus(); return; }
+        if (kind is "Console" or "Profiler")
         {
             SelectTab(kind); return;
         }
@@ -85,7 +93,7 @@ public partial class MainWindow
     private void SelectTab(string name)
     {
         foreach (var item in workTabs.Items.OfType<TabItem>())
-            if (item.Header?.ToString() == name) { workTabs.SelectedItem = item; return; }
+            if (item.Tag?.ToString() == name) { workTabs.SelectedItem = item; return; }
     }
     private void OpenAuthoringFile(string path, string kind)
     {
@@ -93,7 +101,7 @@ public partial class MainWindow
         path = Path.GetFullPath(path);
         if (editors.TryGetValue(path, out var existing))
         {
-            workTabs.SelectedItem = workTabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, existing)); return;
+            CenterTabs.SelectedItem = CenterTabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, existing)); return;
         }
         try
         {
@@ -102,6 +110,7 @@ public partial class MainWindow
             editor.CodeAction += (action, position) => _ = CodeAction(editor, action, position);
             editors[path] = editor;
             var header = new StackPanel { Orientation = Orientation.Horizontal };
+            header.Children.Add(Icon(AssetIcon(kind), "#A7B3C4", 15));
             header.Children.Add(Text(Path.GetFileName(path), 12));
             header.Children.Add(Button("×", () =>
             {
@@ -110,11 +119,11 @@ public partial class MainWindow
                     var result = MessageBox.Show(this, "Save changes to " + Path.GetFileName(path) + "?", "Close file", MessageBoxButton.YesNoCancel);
                     if (result == MessageBoxResult.Cancel || result == MessageBoxResult.Yes && !editor.Save()) return;
                 }
-                var tab = workTabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, editor));
-                workTabs.Items.Remove(tab); editors.Remove(path);
+                var tab = CenterTabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, editor));
+                CenterTabs.Items.Remove(tab); editors.Remove(path);
             }));
             var item = new TabItem { Header = header, Content = editor, ToolTip = path };
-            workTabs.Items.Add(item); workTabs.SelectedItem = item;
+            CenterTabs.Items.Add(item); CenterTabs.SelectedItem = item;
         }
         catch (IOException ex) { Status.Text = ex.Message; }
     }
@@ -143,6 +152,7 @@ public partial class MainWindow
         logs.Add(message);
         if (logs.Count > 2000) logs.RemoveRange(0, 200);
         console.Text = string.Join(Environment.NewLine, logs) + Environment.NewLine;
+        consoleEmpty.Visibility = Visibility.Collapsed;
         console.ScrollToEnd();
     }
     private void RunProject(object sender, RoutedEventArgs e)

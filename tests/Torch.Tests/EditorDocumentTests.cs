@@ -7,6 +7,32 @@ namespace Torch.Tests;
 public sealed class EditorDocumentTests
 {
     [Fact]
+    public void GroupsPersistWithoutChangingTransformHierarchyAndSupportUndo()
+    {
+        var doc = SceneDocument.Create();
+        var root = doc.Add("Building", "game.building");
+        var child = doc.Add("Door", "game.door");
+        doc.Set(child, "parent", JsonValue.Create(root));
+        var group = doc.AddGroup("Architecture");
+        doc.SetGroup(root, group);
+        Assert.Null(doc.Find(root)!["parent"]);
+        Assert.Equal(root, doc.Find(child)!["parent"]!.GetValue<int>());
+        Assert.Throws<ArgumentException>(() => doc.SetGroup(child, group));
+        doc.RenameGroup(group, "Buildings");
+        var reopened = new SceneDocument(doc.Serialize());
+        Assert.Equal("Buildings", Assert.Single(reopened.Groups).Name);
+        Assert.Equal(group, reopened.Find(root)!["editorGroup"]!.GetValue<string>());
+        doc.RemoveGroup(group);
+        Assert.Empty(doc.Groups);
+        Assert.Null(doc.Find(root)!["editorGroup"]);
+        doc.Undo();
+        Assert.Equal(group, Assert.Single(doc.Groups).Id);
+        Assert.Equal(group, doc.Find(root)!["editorGroup"]!.GetValue<string>());
+        doc.Redo();
+        Assert.Empty(doc.Groups);
+    }
+
+    [Fact]
     public void EditsUndoRedoAndPreserveUnknownFields()
     {
         var doc = SceneDocument.Create();

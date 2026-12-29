@@ -15,6 +15,17 @@ version 1 scene format. Object edits preserve additional JSON fields. Save,
 undo, redo, duplicate, delete, parenting, tags and transform fields are
 available in the scene tree and inspector.
 
+The default workspace places the scene tree and inspector on the left,
+project assets on the right, and Console, Profiler and Runtime below the
+viewport. Open files in the central editor tabs. Press Ctrl+K to search
+commands and tools.
+
+Scene trees initially organize root objects by type. Use the folder button
+in the tree header to create a named group. The selected root object joins
+the new group. Drag root objects onto named groups or use their context
+menus to move them. Right-click a group to rename or remove it. Groups
+are saved as editor metadata and leave transform parenting unchanged.
+
 Use the viewport toolbar for selection, move, rotate and scale. Q, W, E and R
 select those tools. Drag with the middle or right mouse button to pan, use the
 wheel to zoom, and press F to frame the scene or Shift+F to frame the selection. The View menu provides camera

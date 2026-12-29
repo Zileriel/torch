@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private readonly TextBox hierarchySearch = new() { Margin = new(8, 7, 8, 4) };
     private bool refreshing;
     private readonly HashSet<int> collapsed = new();
+    private readonly HashSet<string> collapsedGroups = new();
+    private readonly HashSet<string> seenAutomaticGroups = new();
     private string projectRoot = "";
     private FrameworkElement? scenePanel, inspectorPanel;
 
@@ -32,7 +34,7 @@ public partial class MainWindow : Window
         BuildScenePanel();
         BuildInspectorPanel();
         LeftSlot.Content = scenePanel;
-        RightSlot.Content = inspectorPanel;
+        InspectorSlot.Content = inspectorPanel;
         InitializeWorkspace();
         UpdateToolButtons();
         var demo = PrepareDemo();
@@ -43,19 +45,49 @@ public partial class MainWindow : Window
     private void BuildScenePanel()
     {
         var panel = new DockPanel();
-        var header = PanelHeader(Header("Scene tree", Button("+", AddObject)));
+        var add = Button("+", AddObject);
+        add.Content = null; add.ToolTip = "Add object";
+        var group = Button("Group", CreateGroup);
+        group.Content = null; group.Tag = "folder"; group.ToolTip = "Create group";
+        var header = PanelHeader(Header("Scene tree", group, add));
         MakeDockable(header, "Scene tree");
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
         hierarchySearch.ToolTip = "Filter scene objects";
+        hierarchySearch.Margin = new(0);
+        hierarchySearch.Padding = new(28, 6, 8, 6);
         hierarchySearch.TextChanged += (_, _) => RefreshHierarchy();
-        DockPanel.SetDock(hierarchySearch, Dock.Top); panel.Children.Add(hierarchySearch);
+        var search = new Grid { Margin = new(9, 8, 9, 3) };
+        search.Children.Add(hierarchySearch);
+        var searchIcon = Icon("search", "#9AA5B5", 15);
+        searchIcon.HorizontalAlignment = HorizontalAlignment.Left; searchIcon.Margin = new(8, 0, 0, 0); searchIcon.IsHitTestVisible = false;
+        search.Children.Add(searchIcon);
+        var hint = Text("Filter objects", 12, "#8793A4"); hint.Margin = new(29, 0, 0, 0); hint.IsHitTestVisible = false;
+        search.Children.Add(hint);
+        hierarchySearch.TextChanged += (_, _) => hint.Visibility = hierarchySearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DockPanel.SetDock(search, Dock.Top); panel.Children.Add(search);
         hierarchy.SelectionChanged += (_, _) =>
         {
             if (refreshing) return;
-            selected = (hierarchy.SelectedItem as TreeRow)?.Id;
+            if (hierarchy.SelectedItem is not TreeRow { Id: >= 0 } row) return;
+            selected = row.Id;
             RefreshSelection();
         };
-        hierarchy.MouseDoubleClick += (_, _) => Viewport.Frame();
+        hierarchy.MouseDoubleClick += (_, _) => Viewport.Frame(true);
+        hierarchy.AllowDrop = true;
+        hierarchy.Drop += (_, e) =>
+        {
+            if (e.Data.GetData("TorchObject") is int id && document.Find(id) is not null)
+                Change(() => document.SetGroup(id, null));
+        };
+        Point dragStart = new();
+        hierarchy.PreviewMouseLeftButtonDown += (_, e) => dragStart = e.GetPosition(hierarchy);
+        hierarchy.PreviewMouseMove += (_, e) =>
+        {
+            if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed ||
+                (e.GetPosition(hierarchy) - dragStart).Length < SystemParameters.MinimumHorizontalDragDistance + 3) return;
+            if (hierarchy.SelectedItem is TreeRow { Id: >= 0 } row && document.Find(row.Id)?["parent"] is null)
+                DragDrop.DoDragDrop(hierarchy, new DataObject("TorchObject", row.Id), DragDropEffects.Move);
+        };
         panel.Children.Add(hierarchy);
         scenePanel = Surface(panel);
     }
@@ -83,42 +115,124 @@ public partial class MainWindow : Window
         try
         {
             hierarchy.Items.Clear();
-            var title = Text("Scene  ·  " + (document.Path is null ? "Untitled" : Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(document.Path))), 13);
-            title.FontWeight = FontWeights.SemiBold;
-            title.Margin = new(8, 8, 0, 5);
+            var title = IconLabel(document.Path is null ? "Untitled" : Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(document.Path)), "scene");
+            title.Margin = new(9, 6, 0, 6);
             hierarchy.Items.Add(new TreeRow(-1, title));
             var filter = hierarchySearch.Text.Trim();
             var objects = document.Objects.OfType<JsonObject>().ToArray();
-            var visited = new HashSet<int>();
-            void AddRows(int? parent, int depth)
+            var visibleIds = new HashSet<int>();
+            if (filter.Length > 0)
             {
-                foreach (var obj in objects.Where(o => (o["parent"]?.GetValue<int>()) == parent))
+                var byId = objects.ToDictionary(o => o["id"]!.GetValue<int>());
+                foreach (var obj in objects.Where(o => (o["name"]?.GetValue<string>() ?? "").Contains(filter, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var current = obj;
+                    while (visibleIds.Add(current["id"]!.GetValue<int>()) && current["parent"] is { } parent &&
+                        byId.TryGetValue(parent.GetValue<int>(), out var ancestor)) current = ancestor;
+                }
+            }
+            var visited = new HashSet<int>();
+            void AddRows(int? parent, int depth, int? rootId = null)
+            {
+                foreach (var obj in objects.Where(o => (o["parent"]?.GetValue<int>()) == parent &&
+                    (rootId is null || o["id"]?.GetValue<int>() == rootId)))
                 {
                     var id = obj["id"]!.GetValue<int>();
                     if (!visited.Add(id)) continue;
                     var name = obj["name"]?.GetValue<string>() ?? "Object";
-                    if (filter.Length == 0 || name.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                    if (filter.Length == 0 || visibleIds.Contains(id))
                     {
-                        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(9 + depth * 14, 0, 0, 0) };
+                        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(5 + depth * 13, 0, 0, 0) };
                         if (objects.Any(o => o["parent"]?.GetValue<int>() == id))
                         {
-                            var toggle = Button(collapsed.Contains(id) ? "▸" : "▾", () =>
+                            var toggle = Button("Expand", () =>
                             {
                                 if (!collapsed.Add(id)) collapsed.Remove(id);
                                 RefreshHierarchy();
                             });
-                            toggle.Padding = new(1); toggle.Margin = new(0, 0, 3, 0); row.Children.Add(toggle);
+                            toggle.Style = (Style)Application.Current.FindResource("IconButton");
+                            toggle.Tag = collapsed.Contains(id) ? "right" : "down"; toggle.Content = null;
+                            toggle.Padding = new(1); toggle.Margin = new(0, 0, 2, 0); row.Children.Add(toggle);
                         }
-                        row.Children.Add(Icon("scene", obj["enabled"]?.GetValue<bool>() == false ? "#646B75" : "#91A8B6", 15));
+                        else row.Children.Add(new Border { Width = 19 });
+                        row.Children.Add(Icon("scene", obj["enabled"]?.GetValue<bool>() == false ? "#646B75" : "#91A8B6", 16));
                         var label = Text(name); label.Margin = new(8, 0, 0, 0); row.Children.Add(label);
                         var item = new TreeRow(id, row);
+                        var menu = new ContextMenu();
+                        foreach (var group in document.Groups)
+                        {
+                            var entry = new MenuItem { Header = "Move to " + group.Name };
+                            entry.IsEnabled = obj["parent"] is null;
+                            entry.Click += (_, _) => Change(() => document.SetGroup(id, group.Id));
+                            menu.Items.Add(entry);
+                        }
+                        var ungroup = new MenuItem { Header = "Remove from group", IsEnabled = obj["parent"] is null };
+                        ungroup.Click += (_, _) => Change(() => document.SetGroup(id, null)); menu.Items.Add(ungroup);
+                        row.ContextMenu = menu;
                         hierarchy.Items.Add(item);
                         if (selected == id) hierarchy.SelectedItem = item;
                     }
                     if (!collapsed.Contains(id) || filter.Length > 0) AddRows(id, depth + 1);
                 }
             }
-            AddRows(null, 0);
+            var groups = document.Groups;
+            var groupRows = groups.Select(g => (g.Id, g.Name, Objects: objects.Where(o =>
+                o["parent"] is null && o["editorGroup"]?.GetValue<string>() == g.Id).ToArray(), Automatic: false)).ToList();
+            if (groups.Count == 0)
+            {
+                foreach (var type in objects.Where(o => o["parent"] is null).GroupBy(o => o["type"]?.GetValue<string>() ?? "Object"))
+                {
+                    var name = type.Key.Split('.').Last();
+                    if (name.Length == 0) name = "Object";
+                    name = char.ToUpperInvariant(name[0]) + name[1..];
+                    if (type.Count() > 1 && !name.EndsWith("s", StringComparison.OrdinalIgnoreCase)) name += "s";
+                    var key = "auto:" + type.Key;
+                    if (seenAutomaticGroups.Add(key) && type.Count() > 8) collapsedGroups.Add(key);
+                    groupRows.Add((key, name, type.ToArray(), true));
+                }
+            }
+            foreach (var group in groupRows)
+            {
+                var matching = group.Objects;
+                if (filter.Length > 0 && !matching.Any(o => visibleIds.Contains(o["id"]!.GetValue<int>()))) continue;
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(3, 3, 0, 3) };
+                var toggle = Button("Expand", () => { if (!collapsedGroups.Add(group.Id)) collapsedGroups.Remove(group.Id); RefreshHierarchy(); });
+                toggle.Style = (Style)Application.Current.FindResource("IconButton");
+                toggle.Tag = collapsedGroups.Contains(group.Id) ? "right" : "down"; toggle.Content = null; toggle.Padding = new(1); toggle.Margin = new(0);
+                row.Children.Add(toggle); row.Children.Add(Icon("folder", "#E1AD68", 17));
+                var label = Text(group.Name, 13); label.FontWeight = FontWeights.SemiBold; label.Margin = new(7, 0, 5, 0); row.Children.Add(label);
+                var count = new Border { Background = Brush("Raised"), CornerRadius = new(8), Padding = new(5, 1, 5, 1),
+                    Child = Text(matching.Length.ToString(), 10, "#AAB5C5") };
+                row.Children.Add(count);
+                var menu = new ContextMenu();
+                if (group.Automatic)
+                {
+                    var make = new MenuItem { Header = "Create editable group" };
+                    make.Click += (_, _) => Change(() =>
+                    {
+                        var id = document.AddGroup(group.Name);
+                        foreach (var obj in matching) document.SetGroup(obj["id"]!.GetValue<int>(), id);
+                    }); menu.Items.Add(make);
+                }
+                else
+                {
+                    var rename = new MenuItem { Header = "Rename group" }; rename.Click += (_, _) => RenameGroup(group.Id, group.Name); menu.Items.Add(rename);
+                    var remove = new MenuItem { Header = "Remove group" }; remove.Click += (_, _) => Change(() => document.RemoveGroup(group.Id)); menu.Items.Add(remove);
+                }
+                row.ContextMenu = menu; row.AllowDrop = true;
+                row.Drop += (_, e) => { if (!group.Automatic && e.Data.GetData("TorchObject") is int id) { Change(() => document.SetGroup(id, group.Id)); e.Handled = true; } };
+                hierarchy.Items.Add(new TreeRow(-2, row));
+                if (!collapsedGroups.Contains(group.Id) || filter.Length > 0)
+                    foreach (var root in matching) AddRoot(root, 1);
+            }
+            foreach (var root in objects.Where(o => groups.Count != 0 && o["parent"] is null &&
+                !groups.Any(g => g.Id == o["editorGroup"]?.GetValue<string>()))) AddRoot(root, 0);
+
+            void AddRoot(JsonObject root, int depth)
+            {
+                var id = root["id"]!.GetValue<int>();
+                AddRows(null, depth, id);
+            }
             hierarchy.ItemTemplate = new DataTemplate { VisualTree = BuildRowTemplate() };
         }
         finally { refreshing = false; }
@@ -156,10 +270,13 @@ public partial class MainWindow : Window
             inspector.Children.Add(Text("Select an object to inspect its properties.", 13, "#A0A6B1"));
             return;
         }
-        var name = Text(obj["name"]!.GetValue<string>(), 19);
-        name.FontWeight = FontWeights.SemiBold; inspector.Children.Add(name);
-        var type = Text(obj["type"]?.GetValue<string>() ?? "Object", 11, "#A0A6B1");
-        type.Margin = new(0, 2, 0, 9); inspector.Children.Add(type);
+        var identity = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 4, 0, 10) };
+        identity.Children.Add(new Border { Background = Color("#35313A"), BorderBrush = Color("#61443A"), BorderThickness = new(1),
+            CornerRadius = new(7), Width = 36, Height = 36, Child = Icon("scene", "#F49A72", 21) });
+        var details = new StackPanel { Margin = new(9, 0, 0, 0) };
+        var name = Text(obj["name"]!.GetValue<string>(), 17); name.FontWeight = FontWeights.SemiBold; details.Children.Add(name);
+        details.Children.Add(Text(obj["type"]?.GetValue<string>() ?? "Object", 11, "#A0A6B1"));
+        identity.Children.Add(details); inspector.Children.Add(identity);
         var enabled = new CheckBox { Content = "Enabled", IsChecked = obj["enabled"]?.GetValue<bool>() ?? true };
         enabled.Click += (_, _) => Change(() => document.Set(id, "enabled", JsonValue.Create(enabled.IsChecked == true)));
         inspector.Children.Add(enabled);
@@ -300,6 +417,41 @@ public partial class MainWindow : Window
         selected = document.Add("New object", "editor.shape");
         Refresh();
     }
+    private string? PromptName(string title, string initial)
+    {
+        var dialog = new Window { Title = title, Width = 340, Height = 145, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+        var stack = Stack();
+        var input = new TextBox { Text = initial, Margin = new(0, 0, 0, 8) };
+        stack.Children.Add(input);
+        var accept = Button("Save", () => { if (!string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; }, false);
+        accept.HorizontalAlignment = HorizontalAlignment.Right; stack.Children.Add(accept);
+        dialog.Content = stack;
+        dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        input.KeyDown += (_, e) => { if (e.Key == WpfKey.Enter && !string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; };
+        return dialog.ShowDialog() == true ? input.Text.Trim() : null;
+    }
+    private void CreateGroup()
+    {
+        if (PromptName("Create scene group", "New group") is not { } name) return;
+        Change(() =>
+        {
+            var group = document.AddGroup(name);
+            if (selected is { } id && document.Find(id)?["parent"] is null) document.SetGroup(id, group);
+        });
+    }
+    private void RenameGroup(string id, string current)
+    {
+        if (PromptName("Rename scene group", current) is { } name) Change(() => document.RenameGroup(id, name));
+    }
+    private void MinimizeWindow(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void MaximizeWindow(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    private void LayoutChanged(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (IsLoaded) SaveLayout();
+    }
     private void DuplicateObject()
     {
         if (selected is not { } id || document.Find(id) is not { } obj) return;
@@ -317,6 +469,7 @@ public partial class MainWindow : Window
     }
     private void SetDocument(SceneDocument doc, string root)
     {
+        collapsed.Clear(); collapsedGroups.Clear(); seenAutomaticGroups.Clear();
         document = doc; projectRoot = root; selected = doc.Objects.OfType<JsonObject>().FirstOrDefault(o =>
             o["name"]?.GetValue<string>() == "Workshop")?["id"]?.GetValue<int>();
         Viewport.AssetRoot = root; Viewport.Document = doc; Viewport.Frame();
@@ -368,7 +521,11 @@ public partial class MainWindow : Window
             try { LoadScene(dialog.FileName); } catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or InvalidDataException or InvalidOperationException)
             { MessageBox.Show(this, ex.Message, "Cannot open scene"); }
     }
-    private void SaveScene(object sender, RoutedEventArgs e) => SaveDocument();
+    private void SaveScene(object sender, RoutedEventArgs e)
+    {
+        if (CenterTabs.SelectedContent is AuthoringEditor editor) editor.Save();
+        else SaveDocument();
+    }
     private void Undo(object sender, RoutedEventArgs e) { document.Undo(); Refresh(); }
     private void Redo(object sender, RoutedEventArgs e) { document.Redo(); Refresh(); }
     private void ChooseTool(object sender, RoutedEventArgs e)
@@ -432,15 +589,16 @@ public partial class MainWindow : Window
     {
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
-            if (e.Key == WpfKey.S)
+            if (e.Key == WpfKey.K) { ShowCommands(this, e); e.Handled = true; }
+            else if (e.Key == WpfKey.S)
             {
-                if (workTabs.SelectedContent is AuthoringEditor editor) editor.Save(); else SaveDocument();
+                if (CenterTabs.SelectedContent is AuthoringEditor editor) editor.Save(); else SaveDocument();
                 e.Handled = true;
             }
             else if (e.Key == WpfKey.O) { OpenScene(sender, e); e.Handled = true; }
-            else if (e.Key == WpfKey.Z && Keyboard.FocusedElement is not TextBox) { document.Undo(); Refresh(); e.Handled = true; }
-            else if (e.Key == WpfKey.Y && Keyboard.FocusedElement is not TextBox) { document.Redo(); Refresh(); e.Handled = true; }
-            else if (e.Key == WpfKey.D && Keyboard.FocusedElement is not TextBox) { DuplicateObject(); e.Handled = true; }
+            else if (e.Key == WpfKey.Z && Keyboard.FocusedElement is not TextBox and not RichTextBox) { document.Undo(); Refresh(); e.Handled = true; }
+            else if (e.Key == WpfKey.Y && Keyboard.FocusedElement is not TextBox and not RichTextBox) { document.Redo(); Refresh(); e.Handled = true; }
+            else if (e.Key == WpfKey.D && Keyboard.FocusedElement is not TextBox and not RichTextBox) { DuplicateObject(); e.Handled = true; }
         }
         if (Keyboard.FocusedElement is TextBox or System.Windows.Documents.Run || Keyboard.FocusedElement is RichTextBox) return;
         if (e.Key == WpfKey.Delete) { DeleteObject(); e.Handled = true; }

@@ -110,6 +110,57 @@ public sealed class SceneDocument
     }
 
     public JsonObject? Find(int id) => Objects.OfType<JsonObject>().FirstOrDefault(o => o["id"]!.GetValue<int>() == id);
+    public sealed record SceneGroup(string Id, string Name);
+    public IReadOnlyList<SceneGroup> Groups => (Root["editorGroups"] as JsonArray ?? new())
+        .OfType<JsonObject>().Where(g => g["id"] is not null && g["name"] is not null)
+        .Select(g => new SceneGroup(g["id"]!.GetValue<string>(), g["name"]!.GetValue<string>())).ToArray();
+
+    public string AddGroup(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var id = Guid.NewGuid().ToString("N");
+        Edit(root =>
+        {
+            if (root["editorGroups"] is not JsonArray groups) root["editorGroups"] = groups = new();
+            groups.Add(new JsonObject { ["id"] = id, ["name"] = name.Trim() });
+        });
+        return id;
+    }
+
+    public void RenameGroup(string id, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Edit(root =>
+        {
+            var group = (root["editorGroups"] as JsonArray ?? new()).OfType<JsonObject>()
+                .FirstOrDefault(g => g["id"]?.GetValue<string>() == id)
+                ?? throw new ArgumentException("Group not found.");
+            group["name"] = name.Trim();
+        });
+    }
+
+    public void RemoveGroup(string id) => Edit(root =>
+    {
+        var groups = root["editorGroups"] as JsonArray;
+        if (groups is null) return;
+        for (int i = groups.Count - 1; i >= 0; i--)
+            if (groups[i]?["id"]?.GetValue<string>() == id) groups.RemoveAt(i);
+        foreach (var obj in Objects.OfType<JsonObject>())
+            if (obj["editorGroup"]?.GetValue<string>() == id) obj.Remove("editorGroup");
+    });
+
+    // Groups organize root objects without changing the engine's transform hierarchy.
+    public void SetGroup(int id, string? groupId)
+    {
+        if (groupId is not null && !Groups.Any(g => g.Id == groupId)) throw new ArgumentException("Group not found.");
+        var obj = Find(id) ?? throw new ArgumentException("Object not found.");
+        if (obj["parent"] is not null) throw new ArgumentException("Only root objects can be assigned to groups.");
+        Edit(_ =>
+        {
+            if (groupId is null) obj.Remove("editorGroup");
+            else obj["editorGroup"] = groupId;
+        });
+    }
     public void Set(int id, string key, JsonNode? value) => Edit(_ =>
         (Find(id) ?? throw new KeyNotFoundException($"Object {id}")).SetValue(key, value?.DeepClone()));
 
