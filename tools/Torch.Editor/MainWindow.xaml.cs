@@ -38,6 +38,18 @@ public partial class MainWindow : Window
         InspectorSlot.Content = inspectorPanel;
         InitializeWorkspace();
         UpdateToolButtons();
+        CenterTabs.SelectionChanged+=(_,e)=>
+        {
+            if(e.Source!=CenterTabs) return;
+            StopBrush();
+            if(CenterTabs.SelectedContent is AuthoringEditor editor)
+            {
+                activeAsset=assets.FirstOrDefault(a=>Path.Combine(projectRoot,a.RelativePath).Replace('/','\\').Equals(editor.FilePath,StringComparison.OrdinalIgnoreCase));
+                selected=null;
+            }
+            else activeAsset=null;
+            RefreshSelection();
+        };
         var demo = PrepareDemo();
         if (File.Exists(demo)) LoadScene(demo);
         else SetDocument(SceneDocument.Create(), Environment.CurrentDirectory);
@@ -70,6 +82,10 @@ public partial class MainWindow : Window
         hierarchy.SelectionChanged += (_, _) =>
         {
             if (refreshing) return;
+            if(hierarchy.SelectedItem is TreeRow { Id:-1 })
+            {
+                activeAsset=null; selected=null; StopBrush(); RefreshSelection(); return;
+            }
             if (hierarchy.SelectedItem is not TreeRow { Id: >= 0 } row) return;
             activeAsset = null; selected = row.Id;
             RefreshSelection();
@@ -157,7 +173,7 @@ public partial class MainWindow : Window
                             toggle.Padding = new(1); toggle.Margin = new(0, 0, 2, 0); row.Children.Add(toggle);
                         }
                         else row.Children.Add(new Border { Width = 19 });
-                        row.Children.Add(Icon("scene", obj["enabled"]?.GetValue<bool>() == false ? "#646B75" : "#91A8B6", 16));
+                        row.Children.Add(Icon(SceneDocument.LayerOf(obj) switch { "Assets"=>"image","Tiles"=>"grid",_=>"scene" }, obj["enabled"]?.GetValue<bool>() == false ? "#646B75" : "#91A8B6", 16));
                         var label = Text(name); label.Margin = new(8, 0, 0, 0); row.Children.Add(label);
                         var item = new TreeRow(id, row);
                         var menu = new ContextMenu();
@@ -182,7 +198,7 @@ public partial class MainWindow : Window
                 o["parent"] is null && o["editorGroup"]?.GetValue<string>() == g.Id).ToArray(), Automatic: false)).ToList();
             if (groups.Count == 0)
             {
-                foreach (var type in objects.Where(o => o["parent"] is null).GroupBy(o => o["type"]?.GetValue<string>() ?? "Object"))
+                foreach (var type in objects.Where(o => o["parent"] is null).GroupBy(o => SceneDocument.LayerOf(o) switch { "Assets"=>"Sprites", "Tiles"=>"Tiles", _=>o["type"]?.GetValue<string>()??"Object" }))
                 {
                     var name = type.Key.Split('.').Last();
                     if (name.Length == 0) name = "Object";
@@ -612,11 +628,13 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
             else if (e.Key == WpfKey.O) { OpenScene(sender, e); e.Handled = true; }
+            else if(CenterTabs.SelectedIndex!=0) return;
             else if (e.Key == WpfKey.Z && Keyboard.FocusedElement is not TextBox and not RichTextBox) { document.Undo(); Refresh(); e.Handled = true; }
             else if (e.Key == WpfKey.Y && Keyboard.FocusedElement is not TextBox and not RichTextBox) { document.Redo(); Refresh(); e.Handled = true; }
             else if (e.Key == WpfKey.D && Keyboard.FocusedElement is not TextBox and not RichTextBox) { DuplicateObject(); e.Handled = true; }
         }
         if (Keyboard.FocusedElement is TextBox or System.Windows.Documents.Run || Keyboard.FocusedElement is RichTextBox) return;
+        if(CenterTabs.SelectedIndex!=0) return;
         if (e.Key == WpfKey.Delete) { DeleteObject(); e.Handled = true; }
         else if (e.Key == WpfKey.F) { Viewport.Frame(Keyboard.Modifiers == ModifierKeys.Shift); e.Handled = true; }
         else if (e.Key is WpfKey.Q or WpfKey.W or WpfKey.E or WpfKey.R)

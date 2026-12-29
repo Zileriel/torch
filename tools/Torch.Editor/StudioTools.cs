@@ -109,7 +109,7 @@ public partial class MainWindow
         }
         try
         {
-            var editor = new AuthoringEditor(path, kind, ExternalOpen);
+            var editor = new AuthoringEditor(path, kind, ExternalOpen,projectRoot);
             editor.Message += message => Status.Text = message;
             editor.CodeAction += (action, position) => _ = CodeAction(editor, action, position);
             editors[path] = editor;
@@ -124,12 +124,12 @@ public partial class MainWindow
                     if (result == MessageBoxResult.Cancel || result == MessageBoxResult.Yes && !editor.Save()) return;
                 }
                 var tab = CenterTabs.Items.OfType<TabItem>().First(t => ReferenceEquals(t.Content, editor));
-                CenterTabs.Items.Remove(tab); editors.Remove(path);
+                editor.CloseMedia(); CenterTabs.Items.Remove(tab); editors.Remove(path);
             }));
             var item = new TabItem { Header = header, Content = editor, ToolTip = path };
             CenterTabs.Items.Add(item); CenterTabs.SelectedItem = item;
         }
-        catch (IOException ex) { Status.Text = ex.Message; }
+        catch (Exception ex) when(ex is IOException or NotSupportedException or ArgumentException or FormatException or InvalidDataException) { Status.Text = ex.Message; }
     }
     private void ExternalOpen(string path)
     {
@@ -246,7 +246,7 @@ public partial class MainWindow
     {
         if (running is not { HasExited: false }) { Status.Text = "No runtime is running."; return; }
         try { running.StandardInput.WriteLine(command); running.StandardInput.Flush(); }
-        catch (IOException ex) { Status.Text = ex.Message; }
+        catch (Exception ex) when(ex is IOException or NotSupportedException or ArgumentException or FormatException or InvalidDataException) { Status.Text = ex.Message; }
     }
     private void StopRunning()
     {

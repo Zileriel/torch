@@ -18,7 +18,7 @@ internal sealed partial class CodeSurface : DockPanel
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
         Padding = new(10), IsDocumentEnabled = false
     };
-    private readonly ComboBox symbols = new() { Width = 160, Margin = new(3), IsEditable = true, ToolTip = "Navigate to symbol" };
+    private readonly ComboBox symbols = new() { Width = 160, Margin = new(3), IsEditable = false, ToolTip = "Navigate to symbol" };
     private readonly TextBox find = new() { Width = 120, Margin = new(3), ToolTip = "Find text" };
     private readonly DispatcherTimer delay = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private bool updating;
@@ -30,18 +30,35 @@ internal sealed partial class CodeSurface : DockPanel
     private static partial Regex Tokens();
     [GeneratedRegex(@"\b(?:class|struct|interface|enum|record|(?:void|float|int|bool|string|double)\s+)\s*(\w+)")]
     private static partial Regex Symbols();
-    public CodeSurface(string text)
+    public CodeSurface(string text,bool csharp=true)
     {
-        var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        var tools = new WrapPanel { Margin=new(8,3,8,7) };
         tools.Children.Add(Text("Symbols", 11, "#A0A6B1")); tools.Children.Add(symbols);
         tools.Children.Add(find);
         tools.Children.Add(Button("Find", Find));
+        if(csharp)
+        {
         tools.Children.Add(Button("Definition", () => ActionRequested?.Invoke("definition", CaretOffset)));
         tools.Children.Add(Button("Rename", () => ActionRequested?.Invoke("rename", CaretOffset)));
         tools.Children.Add(Button("Diagnostics", () => ActionRequested?.Invoke("diagnostics", CaretOffset)));
+        }
+        var replace=new TextBox { Width=108,Margin=new(3),ToolTip="Replace with" };
+        tools.Children.Add(replace);
+        tools.Children.Add(Button("Replace all",()=>
+        {
+            if(find.Text.Length>0) ReplaceText(Read().Replace(find.Text,replace.Text,StringComparison.OrdinalIgnoreCase));
+        }));
         DockPanel.SetDock(tools, Dock.Top); Children.Add(tools);
+        var status=Text("",11,"#A6B4C7"); status.Margin=new(12,5,8,5); DockPanel.SetDock(status,Dock.Bottom); Children.Add(status);
+        void Report()
+        {
+            var before=Read()[..Math.Min(CaretOffset,Read().Length)];
+            status.Text=$"{(csharp?"C#":"GLSL")}     ·     Ln {before.Count(c=>c=='\n')+1}     Col {before.Length-before.LastIndexOf('\n')}     ·     Ctrl+F  Find";
+        }
+        editor.SelectionChanged+=(_,_)=>{if(!updating) Report();};
+        editor.AcceptsTab=true;
         Children.Add(editor);
-        SetText(text);
+        SetText(text); Report();
         symbols.SelectionChanged += (_, _) =>
         {
             if (symbols.SelectedItem is string symbol) SelectText(symbol, 0);
@@ -152,7 +169,8 @@ internal sealed partial class CodeSurface : DockPanel
     private void Find()
     {
         if (find.Text.Length == 0) return;
-        SelectText(find.Text, 0);
+        var start=Math.Min(Read().Length,CaretOffset);
+        SelectText(find.Text,Read().IndexOf(find.Text,start,StringComparison.OrdinalIgnoreCase)<0 ? 0 : start);
     }
     private void SelectText(string text, int start)
     {
@@ -161,6 +179,6 @@ internal sealed partial class CodeSurface : DockPanel
         var a = At(editor.Document.ContentStart, index);
         var b = At(editor.Document.ContentStart, index + text.Length);
         if (a is null || b is null) return;
-        editor.Selection.Select(a, b); editor.Focus();
+        editor.Selection.Select(a, b); editor.Focus(); a.Paragraph?.BringIntoView();
     }
 }

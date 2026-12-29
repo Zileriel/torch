@@ -7,6 +7,32 @@ namespace Torch.Tests;
 public sealed class EditorDocumentTests
 {
     [Fact]
+    public void RenamingSpriteUpdatesReferencesAndUndoWithoutChangingNames()
+    {
+        var root=Directory.CreateTempSubdirectory("torch-rename-").FullName;
+        try
+        {
+            var scene=SceneDocument.Create();
+            var id=scene.Add("old.png","editor.shape",state:new JsonObject { ["texture"]="old.png" });
+            scene.Save(Path.Combine(root,"level.scene.json"));
+            scene.Set(id,"rotation",JsonValue.Create(45));
+            File.WriteAllText(Path.Combine(root,"old.png"),"placeholder");
+            File.WriteAllText(Path.Combine(root,"hero.object.json"),"""{"texture":"old.png"}""");
+            Assert.Throws<InvalidOperationException>(()=>AssetRename.Move(root,"old.png","new.png",[Path.Combine(root,"hero.object.json")]));
+            Assert.True(File.Exists(Path.Combine(root,"old.png")));
+            AssetRename.Move(root,"old.png","new.png",[]);
+            scene.RemapAsset("old.png","new.png");
+            scene.Undo();
+            Assert.False(scene.Dirty);
+            Assert.Equal("new.png",scene.Find(id)!["state"]!["texture"]!.ToString());
+            Assert.Equal("old.png",scene.Find(id)!["name"]!.ToString());
+            Assert.Equal(scene.Serialize(),File.ReadAllText(scene.Path!));
+            Assert.Contains("new.png",File.ReadAllText(Path.Combine(root,"hero.object.json")));
+        }
+        finally { Directory.Delete(root,true); }
+    }
+
+    [Fact]
     public void TypedPlacementAndTileStrokeUndo()
     {
         Assert.Equal("Assets", SceneDocument.LayerFor("Image"));

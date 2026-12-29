@@ -43,6 +43,7 @@ public partial class MainWindow
                 File.Copy(file, destination, false);
             }
         }
+        SeedResources(target);
         return Path.Combine(target, "Courtyard.scene.json");
     }
 
@@ -188,6 +189,7 @@ public partial class MainWindow
             assets = result.Where(a => a.Kind is not ("Scene" or "File" or "JSON")).ToArray();
             if (activeAsset != null) activeAsset = assets.FirstOrDefault(a => a.RelativePath == activeAsset.RelativePath);
             RenderAssets(); Viewport.InvalidateVisual();
+            if(!inspector.IsKeyboardFocusWithin && selected==null) RefreshInspector();
             foreach (var editor in editors.Values) editor.CheckExternal();
             if (document.Path is { } path && File.Exists(path) && !document.Dirty)
             {

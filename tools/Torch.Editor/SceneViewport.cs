@@ -29,6 +29,7 @@ public sealed class SceneViewport : FrameworkElement
     public string Tool { get; set; } = "Move";
     public bool ShowGrid { get; set; } = true;
     public bool Snap { get; set; } = true;
+    internal Action<DrawingContext>? DrawStroke;
     internal string ActiveLayer { get; set; } = "All";
     public string Overlay { get; set; } = "Normal";
     public event Action<int?>? SelectionChanged;
@@ -218,6 +219,7 @@ public sealed class SceneViewport : FrameworkElement
             }
             dc.Pop();
         }
+        DrawStroke?.Invoke(dc);
         dc.Pop(); dc.Pop();
         if (SelectedId is { } id && Document.Find(id) is { } selected)
         {

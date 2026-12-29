@@ -61,6 +61,7 @@ public partial class MainWindow
                 var members=files.Where(a=>folders.GetValueOrDefault(a.RelativePath,kind)==key).ToArray();
                 var badge=Text("   "+(depth==0 ? files.Length : members.Length),11,"#98A4B5"); row.Children.Add(badge);
                 var node=new TreeViewItem { Header=row, IsExpanded=query.Length>0 || !folded.Contains(key), AllowDrop=true };
+                node.Selected+=(_,e)=>{if(e.Source==node){ activeAsset=null; selected=null; StopBrush(); RefreshSelection(); }};
                 node.Collapsed+=(_,e)=>{if(e.Source==node) folded.Add(key);};
                 node.Expanded+=(_,e)=>{if(e.Source==node) folded.Remove(key);};
                 var menu=new ContextMenu();
@@ -95,7 +96,7 @@ public partial class MainWindow
     private TreeViewItem AssetNode(IndexedAsset a)
     {
         var row=new DockPanel { Background=System.Windows.Media.Brushes.Transparent };
-        var open=ActionIcon("open","Open editor",()=>OpenAsset(a)); open.Padding=new(2); open.Margin=new(0);
+        var open=ActionIcon("open","Open editor",()=>{Select(); OpenAsset(a);}); open.Padding=new(2); open.Margin=new(0);
         DockPanel.SetDock(open,Dock.Right); row.Children.Add(open);
         FrameworkElement icon=Icon(AssetIcon(a.Kind),a.Kind switch { "Script"=>"#87B6EF","Shader"=>"#CDA4FF","Audio"=>"#75D3B7","Object"=>"#F49770",_=>"#E6BC76" },18);
         if(a.Kind=="Image") Guard(()=>icon=new Image { Source=ReadBitmap(Path.Combine(projectRoot,a.RelativePath),32),Width=20,Height=20 });
@@ -104,7 +105,7 @@ public partial class MainWindow
         var node=new TreeViewItem { Tag=a,Header=row,ToolTip=a.RelativePath };
         void Select()
         {
-            activeAsset=a; selected=null; RefreshSelection(); ShowAssetInfo(a);
+            StopBrush(); activeAsset=a; selected=null; RefreshSelection(); ShowAssetInfo(a);
         }
         node.Selected+=(_,_)=>Select();
         Point start=new();
@@ -164,11 +165,11 @@ public partial class MainWindow
         var dest=Path.Combine(Path.GetDirectoryName(source)!,name+Path.GetFileName(source)[LabelOf(a).Length..]);
         if(editors.ContainsKey(source)) throw new InvalidDataException("Close this asset's editor before renaming.");
         var relative=Path.GetRelativePath(projectRoot,dest).Replace('\\','/');
-        if(assets.Any(x=>x.Dependencies.Contains(a.RelativePath,StringComparer.OrdinalIgnoreCase)) ||
-            document.Serialize().Contains(JsonSerializer.Serialize(a.RelativePath),StringComparison.OrdinalIgnoreCase) ||
-            ProjectIndex.Scan(projectRoot).Any(x=>x.Kind=="Scene" && x.Dependencies.Contains(a.RelativePath,StringComparer.OrdinalIgnoreCase)))
-            throw new InvalidDataException("This asset is referenced. Update its references before renaming.");
-        File.Move(source,dest);
+        AssetRename.Move(projectRoot,a.RelativePath,relative,editors.Values.Where(e=>e.Dirty).Select(e=>e.FilePath));
+        document.RemapAsset(a.RelativePath,relative);
+        StopBrush(); Viewport.InvalidateVisual();
+        if(assets.Any(x=>x.Kind=="Script" && x.Dependencies.Contains(a.RelativePath,StringComparer.OrdinalIgnoreCase)))
+            Log("Review script references to "+a.RelativePath+" after renaming to "+relative);
         if(folders.Remove(a.RelativePath,out var folder)) { folders[relative]=folder; SaveLibrary(); }
         var tags=ProjectIndex.ReadTags(projectRoot);
         if(tags.Remove(a.RelativePath,out var values))

@@ -218,6 +218,23 @@ public sealed class SceneDocument
             if (removed.Contains(objects[i]!["id"]!.GetValue<int>())) objects.RemoveAt(i);
     });
 
+    public void RemapAsset(string previous,string next)
+    {
+        string Remap(string snapshot)
+        {
+            var root=Parse(snapshot);
+            return AssetRename.Rewrite(root,previous,next) ? root.ToJsonString(new JsonSerializerOptions { WriteIndented=true }) : snapshot;
+        }
+        AssetRename.Rewrite(Root,previous,next);
+        saved=Remap(saved);
+        foreach(var stack in new[]{undo,redo})
+        {
+            var entries=stack.Reverse().Select(Remap).ToArray();
+            stack.Clear();
+            foreach(var entry in entries) stack.Push(entry);
+        }
+    }
+
     public void Undo()
     {
         if (!undo.TryPop(out var previous)) return;

@@ -10,7 +10,7 @@ using static Torch.Editor.StudioUi;
 
 namespace Torch.Editor;
 
-internal sealed class AuthoringEditor : DockPanel
+internal sealed partial class AuthoringEditor : DockPanel
 {
     private readonly string path;
     private readonly string kind;
@@ -22,30 +22,37 @@ internal sealed class AuthoringEditor : DockPanel
     };
     private readonly ContentControl visual = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
     private readonly CodeSurface? code;
-    private string diskText;
-    private string baseline;
+    private string diskText="";
+    private string baseline="";
     private bool syncing;
     private JsonObject? root;
     public event Action<string>? Message;
-    public bool Dirty => Value != baseline;
+    public bool Dirty => mediaDirty || Value != baseline;
     public string FilePath => path;
     public CodeSurface? Code => code;
     public event Action<string, int>? CodeAction;
     private string Value => code?.TextValue ?? raw.Text;
 
-    public AuthoringEditor(string path, string kind, Action<string> openExternal)
+    public AuthoringEditor(string path, string kind, Action<string> openExternal, string projectRoot)
     {
         this.path = path; this.kind = kind;
+        this.projectRoot=projectRoot;
+        if(kind is "Image" or "Audio")
+        {
+            mediaStamp=File.GetLastWriteTimeUtc(path);
+            Children.Add(kind=="Image"?SpriteView():SoundView()); return;
+        }
         diskText = File.ReadAllText(path);
         baseline = diskText;
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(6, 3, 6, 3) };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new(6, 3, 6, 3) };
+        bar.Children.Add(IconLabel(Path.GetFileName(path)+"    ",kind switch { "Script"=>"script","Shader"=>"shader","Tileset"=>"grid",_=>"scene" }));
         bar.Children.Add(Button("Save file", () => Save(), false));
         bar.Children.Add(Button("Open in IDE", () => openExternal(path)));
         bar.Children.Add(Button("Reload", Reload));
         DockPanel.SetDock(bar, Dock.Top); Children.Add(bar);
         if (kind is "Script" or "Shader")
         {
-            code = new CodeSurface(diskText);
+            code = new CodeSurface(diskText,kind=="Script");
             baseline = code.TextValue;
             code.Edited += () => Message?.Invoke("Modified: " + Path.GetFileName(path));
             if (kind == "Script") code.ActionRequested += (action, position) => CodeAction?.Invoke(action, position);
@@ -70,6 +77,7 @@ internal sealed class AuthoringEditor : DockPanel
     {
         try
         {
+            if(kind is "Image" or "Audio") return SaveMedia();
             if (File.Exists(path) && File.ReadAllText(path) != diskText)
             {
                 if (MessageBox.Show("The file changed on disk. Overwrite it with your edits?", "File changed", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return false;
@@ -80,7 +88,7 @@ internal sealed class AuthoringEditor : DockPanel
             baseline = Value;
             Message?.Invoke("Saved: " + Path.GetFileName(path)); return true;
         }
-        catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or JsonException or InvalidOperationException or ArgumentException)
         { Message?.Invoke("Cannot save " + Path.GetFileName(path) + ": " + ex.Message); return false; }
     }
     private void Reload()
@@ -98,7 +106,7 @@ internal sealed class AuthoringEditor : DockPanel
     }
     public void CheckExternal()
     {
-        if (!File.Exists(path)) return;
+        if (!File.Exists(path) || kind is "Audio" or "Image") return;
         try
         {
             var current = File.ReadAllText(path);
@@ -126,6 +134,11 @@ internal sealed class AuthoringEditor : DockPanel
     private static string String(JsonObject obj, string name, string fallback = "") => obj[Key(obj, name)]?.ToString() ?? fallback;
     private void Validate(JsonObject obj)
     {
+        if(kind is "Object" or "Tileset")
+        {
+            if(kind=="Object" && string.IsNullOrWhiteSpace(String(obj,"type"))) throw new InvalidDataException("A registered object type is required.");
+            if(kind=="Tileset" && (Number(obj,"tileSize")<1 || string.IsNullOrWhiteSpace(String(obj,"texture")))) throw new InvalidDataException("Choose a sprite and a positive tile size.");
+        }
         if (kind == "Tile map")
         {
             var w = (int)Number(obj, "width"); var h = (int)Number(obj, "height");
@@ -145,6 +158,7 @@ internal sealed class AuthoringEditor : DockPanel
             root = Parse(); Validate(root);
             visual.Content = kind switch
             {
+                "Object" or "Tileset" => DefinitionView(root),
                 "Tile map" => TileView(root),
                 "Timeline" => TimelineView(root),
                 "State machine" => StateView(root),
@@ -170,7 +184,12 @@ internal sealed class AuthoringEditor : DockPanel
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
         tools.Children.Add(Text("Tile ID  "));
         var brush = new TextBox { Text = "1", Width = 50 }; tools.Children.Add(brush);
-        tools.Children.Add(Text("  Click cells to paint"));
+        string[] colors=["#272F3A","#619264","#7BAFC8","#BC9866","#A37153","#A58BBF","#CF7767","#B9BA91"];
+        foreach(var n in Enumerable.Range(0,colors.Length))
+        {
+            var swatch=Button(n==0?"Erase":n.ToString(),()=>brush.Text=n.ToString(),false);
+            swatch.Background=Color(colors[n]); tools.Children.Add(swatch);
+        }
         DockPanel.SetDock(tools, Dock.Top); panel.Children.Add(tools);
         int w = (int)Number(obj, "width"), h = (int)Number(obj, "height");
         if ((long)w * h > 16384) throw new InvalidDataException("Use JSON for maps larger than 16,384 cells.");
@@ -180,14 +199,15 @@ internal sealed class AuthoringEditor : DockPanel
         {
             var index = i;
             var cell = new Button { Width = 24, Height = 24, Padding = new(0), Margin = new(0), Content = tiles[i]?.ToString(),
-                Background = Color(i % 2 == 0 ? "#536D59" : "#596E5E"), ToolTip = $"{i % w}, {i / w}" };
+                Background = Color(colors[Math.Max(0,tiles[i]?.GetValue<int>()??0)%colors.Length]), ToolTip = $"{i % w}, {i / w}" };
             void Paint()
             {
                 if (!int.TryParse(brush.Text, out var id) || id < 0) return;
                 tiles[index] = id; cell.Content = id.ToString();
-                cell.Background = Color(id == 0 ? "#536D59" : "#A27957"); Publish();
+                cell.Background = Color(colors[id%colors.Length]); Publish();
             }
-            cell.Click += (_, _) => Paint();
+            cell.PreviewMouseLeftButtonDown += (_, e) => { Paint(); e.Handled=true; };
+            cell.PreviewMouseRightButtonDown += (_,e)=>{brush.Text=cell.Content?.ToString()??"0";e.Handled=true;};
             cell.MouseEnter += (_, _) => { if (Mouse.LeftButton == MouseButtonState.Pressed) Paint(); };
             grid.Children.Add(cell);
         }
@@ -209,7 +229,30 @@ internal sealed class AuthoringEditor : DockPanel
         var tracks = Array(obj, "tracks");
         foreach (var track in tracks.OfType<JsonObject>())
         {
-            Section(list, String(track, "binding", "Track"));
+            var binding=new TextBox { Text=String(track,"binding","Track"),Margin=new(0,10,0,4),ToolTip="Target binding" };
+            binding.LostKeyboardFocus+=(_,_)=>{track[Key(track,"binding")]=binding.Text;Publish();}; list.Children.Add(binding);
+            var rail=new Canvas { Height=32,Background=Color("#181E27"),Margin=new(0,0,0,5) };
+            void DrawKeys()
+            {
+                rail.Children.Clear();
+                var span=Math.Max(.001,Number(obj,"duration",1));
+                foreach(var k in Array(track,"keys").OfType<JsonObject>())
+                {
+                    var marker=new Border { Background=Brush("Accent"),Width=10,Height=10,RenderTransform=new RotateTransform(45,5,5),ToolTip=String(k,"time")+" s",Cursor=Cursors.SizeWE };
+                    Canvas.SetLeft(marker,Math.Max(0,rail.ActualWidth-10)*Number(k,"time")/span); Canvas.SetTop(marker,11);
+                    marker.MouseLeftButtonDown+=(_,_)=>marker.CaptureMouse();
+                    marker.MouseMove+=(_,e)=>{if(marker.IsMouseCaptured) Canvas.SetLeft(marker,Math.Clamp(e.GetPosition(rail).X-5,0,Math.Max(1,rail.ActualWidth-10)));};
+                    marker.MouseLeftButtonUp+=(_,_)=>{
+                        marker.ReleaseMouseCapture();
+                        k[Key(k,"time")]=Math.Round(Canvas.GetLeft(marker)*span/Math.Max(1,rail.ActualWidth-10),3);
+                        var keys=Array(track,"keys"); var sorted=keys.OfType<JsonObject>().OrderBy(x=>Number(x,"time")).ToArray();
+                        keys.Clear(); foreach(var item in sorted) keys.Add(item);
+                        Publish();Rebuild();
+                    };
+                    rail.Children.Add(marker);
+                }
+            }
+            rail.SizeChanged+=(_,_)=>DrawKeys(); list.Children.Add(rail);
             foreach (var key in Array(track, "keys").OfType<JsonObject>())
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -258,7 +301,8 @@ internal sealed class AuthoringEditor : DockPanel
             var slider = new Slider { Minimum = 0, Maximum = 1, Value = Math.Clamp(Number(bus, "volume", 1), 0, 1),
                 TickFrequency = .05, IsSnapToTickEnabled = true, Margin = new(0, 4, 0, 8) };
             slider.ValueChanged += (_, _) => { bus[Key(bus, "volume")] = slider.Value; Publish(); };
-            stack.Children.Add(slider);
+            var level=Text($"{slider.Value:P0}",12,"#8ACDBC"); slider.ValueChanged+=(_,_)=>level.Text=$"{slider.Value:P0}";
+            stack.Children.Add(level); stack.Children.Add(slider);
         }
         stack.Children.Add(Button("Add bus", () =>
         {
@@ -273,6 +317,14 @@ internal sealed class AuthoringEditor : DockPanel
         var stack = Stack();
         var states = Array(obj, "states");
         var transitions = Array(obj, "transitions");
+        Section(stack,"STATE FLOW");
+        var flow=new WrapPanel();
+        foreach(var t in transitions.OfType<JsonObject>())
+        {
+            var route=IconLabel(String(t,"from")+"   →   "+String(t,"to"),"runtime");
+            flow.Children.Add(new Border { Background=Brush("Raised"),Padding=new(10,6,10,6),Margin=new(2),CornerRadius=new(5),Child=route,ToolTip=String(t,"condition") });
+        }
+        stack.Children.Add(flow);
         Section(stack, "STATES");
         var initial = new ComboBox { ItemsSource = states.Select(s => s?.ToString() ?? "").ToArray(),
             SelectedItem = String(obj, "initial"), Margin = new(0, 3, 0, 6) };
@@ -343,6 +395,7 @@ internal sealed class AuthoringEditor : DockPanel
     {
         var panel = new DockPanel();
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
+        var snap=new CheckBox { Content="8 px grid",IsChecked=true,Margin=new(8) }; tools.Children.Add(snap);
         foreach (var type in new[] { "Label", "Button", "Panel" })
             tools.Children.Add(Button("Add " + type, () =>
             {
@@ -370,7 +423,10 @@ internal sealed class AuthoringEditor : DockPanel
             box.MouseMove += (_, e) =>
             {
                 if (!held) return;
-                var p = e.GetPosition(canvas); Canvas.SetLeft(box, Math.Max(0, x + p.X - start.X)); Canvas.SetTop(box, Math.Max(0, y + p.Y - start.Y));
+                var p=e.GetPosition(canvas);
+                double Grid(double v)=>snap.IsChecked==true?Math.Round(v/8)*8:v;
+                Canvas.SetLeft(box,Math.Clamp(Grid(x+p.X-start.X),0,Math.Max(0,canvas.Width-box.Width)));
+                Canvas.SetTop(box,Math.Clamp(Grid(y+p.Y-start.Y),0,Math.Max(0,canvas.Height-box.Height)));
             };
             box.MouseLeftButtonUp += (_, _) =>
             {

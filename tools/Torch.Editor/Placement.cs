@@ -17,6 +17,7 @@ public partial class MainWindow
     private int tileSize,sourceX,sourceY;
     private readonly HashSet<(int X,int Y)> stroke=[];
     private bool painting,erase;
+    private (int,int) lastCell;
     private void UpdateLayers()
     {
         Viewport.ActiveLayer=layer;
@@ -40,6 +41,13 @@ public partial class MainWindow
             layerBar.Children.Add(b);
         }
         UpdateLayers();
+        Viewport.DrawStroke=dc=>
+        {
+            if(!painting) return;
+            var fill=Color(erase?"#99E86549":"#997FC7AC");
+            var border=new System.Windows.Media.Pen(Brush("Text"),1);
+            foreach(var (x,y) in stroke) dc.DrawRectangle(fill,border,new Rect(x,y,tileSize,tileSize));
+        };
         Viewport.AllowDrop=true;
         bool Accept(DragEventArgs e)=>e.Data.GetData("StudioAsset") is IndexedAsset a &&
             SceneDocument.LayerFor(a.Kind) is {} target && (layer=="All"||layer==target);
@@ -74,7 +82,16 @@ public partial class MainWindow
     }
     private void Sample(Point screen)
     {
-        var p=Viewport.ToWorld(screen); stroke.Add(Cell(p));
+        var p=Viewport.ToWorld(screen);
+        var (x,y)=Cell(p);
+        if(stroke.Count>0)
+        {
+            var (sx,sy)=lastCell;
+            var steps=Math.Max(Math.Abs(x-sx),Math.Abs(y-sy))/tileSize;
+            for(int i=1;i<steps;i++)
+                stroke.Add((sx+(int)Math.Round((x-sx)*(double)i/steps/tileSize)*tileSize,sy+(int)Math.Round((y-sy)*(double)i/steps/tileSize)*tileSize));
+        }
+        lastCell=(x,y); stroke.Add(lastCell); Viewport.InvalidateVisual();
         Status.Text=$"{(erase?"Erase":"Paint")}   ·   {stroke.Count} cells   ·   Release to apply   ·   Esc to finish";
     }
     private (int,int) Cell(Point p)=>((int)Math.Floor(p.X/tileSize)*tileSize,(int)Math.Floor(p.Y/tileSize)*tileSize);
@@ -88,7 +105,7 @@ public partial class MainWindow
     {
         tileSize=data["tileSize"]!.GetValue<int>();
         if(tileSize<1) throw new InvalidDataException("Tile size must be positive.");
-        sheet=data["texture"]!.ToString(); sourceX=x; sourceY=y; brushAsset=a;
+        CenterTabs.SelectedIndex=0; activeAsset=a; sheet=data["texture"]!.ToString(); sourceX=x; sourceY=y; brushAsset=a;
         layer="Tiles"; UpdateLayers(); CenterTabs.SelectedIndex=0; Viewport.Cursor=Cursors.Cross;
         RefreshHierarchy(); Status.Text=$"Tile {x/tileSize}, {y/tileSize}   ·   Paint with left, erase with right, Esc to exit";
     }

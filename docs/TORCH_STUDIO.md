@@ -41,7 +41,29 @@ has no local edits. Saving a conflicting file prompts before overwriting it.
 
 ## Authoring
 
-Double-click a file in Assets, or select a tool from the Tools menu.
+Select an asset and press Enter or click its open icon to edit it. Double-click
+its name or press F2 to rename, then press Enter to commit or Escape to
+cancel. Close the asset's editor before renaming. Studio updates texture and
+resource paths in scene, object and tileset JSON. Review paths in code manually.
+Right-click a category to create a virtual folder, then drag resources of the
+same type into it. These folders live in `.torch-editor/folders.json`.
+Scenes open from Project. The asset tree excludes scenes and generic files.
+
+The All view routes drops by resource type. Choose Instances for objects,
+Assets for sprites, or Tiles for tilesets to restrict picking and placement.
+The sample includes Oak, SupplyBox and a Ground atlas. Select a tileset,
+click a tile in its inspector, then drag in the viewport. Right-drag erases.
+Release to commit one stroke and press Escape to return to selection.
+Dropping a tileset starts with its first tile. Placed objects copy prototype
+properties at creation. Sprite textures remain linked to project files.
+Custom games must handle the corresponding registered types and state.
+
+- The sprite editor supports zoom, pencil, right-button erasing, Alt sampling,
+  hex colors and per-stroke undo. PNG preserves transparency.
+- Sound preview uses Windows media codecs. Standard 16-bit PCM WAV files
+  also support waveform seeking and export between in and out points.
+- Right-click a sprite to create an object or a square-grid tileset.
+  Choose the sprite and edit the registered type or tile size in its editor.
 
 - Tile maps use the engine's version 1 tile map JSON. Choose a tile ID and
   paint cells. The JSON tab supports exact edits.
