@@ -10,11 +10,23 @@ namespace Torch.Editor;
 
 internal sealed class CourtyardRuntime(string scenePath) : Game
 {
-    public static void Run(string path) => new Engine(new GameConfig
+    public static void Run(string path)
     {
-        Title = "Torch · Courtyard runtime", Width = 960, Height = 540,
+        using var json=JsonDocument.Parse(File.ReadAllText(path));
+        var width=960; var height=540;
+        if(json.RootElement.TryGetProperty("camera",out var camera) && camera.TryGetProperty("viewport",out var view))
+        {
+            width=checked(view[0].GetInt32()+view[2].GetInt32());
+            height=checked(view[1].GetInt32()+view[3].GetInt32());
+        }
+        if(width is <1 or >8192 || height is <1 or >8192) throw new InvalidDataException("Preview resolution must fit within 8192 × 8192.");
+        new Engine(new GameConfig
+    {
+        Title = "Torch · Courtyard runtime", Width = Math.Min(width,1280), Height = Math.Min(height,720),
+        View = new ViewSettings(width,height) { IntegerScale=false },
         AssetDirectory = Path.GetDirectoryName(Path.GetFullPath(path))!, EnableEditorInspection = true
     }).Run(new CourtyardRuntime(path));
+    }
 
     protected override void OnStart()
     {

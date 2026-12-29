@@ -31,6 +31,8 @@ public sealed class Scene : IDisposable
 
     public Camera Camera { get; } = new();
     public IReadOnlyList<Camera> Cameras => cameras;
+    /// <summary>Optional design bounds centered on world zero. Physics and movement remain unrestricted.</summary>
+    public Vector2? WorldSize { get; set; }
     public Vector2 ViewSize { get; private set; }
     public bool SnapCamera { get; private set; }
     public bool SnapSprites { get; private set; }

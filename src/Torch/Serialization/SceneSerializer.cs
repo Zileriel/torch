@@ -17,6 +17,7 @@ public static class SceneSerializer
         using var writer = new Utf8JsonWriter(destination, new JsonWriterOptions { Indented = true });
         writer.WriteStartObject();
         writer.WriteNumber("version", Version);
+        if (scene.WorldSize is { } size) WriteVector(writer, "sceneSize", size);
         writer.WritePropertyName("camera");
         WriteCamera(writer, scene.Camera);
         writer.WritePropertyName("cameras");
@@ -83,6 +84,14 @@ public static class SceneSerializer
         var root = document.RootElement;
         if (!root.TryGetProperty("version", out var version) || version.GetInt32() != Version)
             throw new InvalidDataException("Unsupported scene document version.");
+        var worldSize = scene.WorldSize;
+        if (root.TryGetProperty("sceneSize", out var dimensions))
+        {
+            var size = ReadVector(dimensions);
+            if (!float.IsFinite(size.X) || !float.IsFinite(size.Y) || size.X <= 0 || size.Y <= 0)
+                throw new InvalidDataException("Scene dimensions must be finite and positive.");
+            worldSize = size;
+        }
         var previousCamera = new Camera();
         CopyCamera(scene.Camera, previousCamera);
         var loadedCamera = new Camera();
@@ -151,6 +160,7 @@ public static class SceneSerializer
                 scene.Add(record.GameObject);
                 addedObjects.Add(record.GameObject);
             }
+            scene.WorldSize = worldSize;
         }
         catch
         {

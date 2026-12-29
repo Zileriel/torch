@@ -28,6 +28,31 @@ public sealed class SceneViewport : FrameworkElement
     public int? SelectedId { get; set; }
     public string Tool { get; set; } = "Move";
     public bool ShowGrid { get; set; } = true;
+    public bool Guides { get; set; } = true;
+    public int SnapStep { get; set; } = 8;
+    public Rect Room
+    {
+        get
+        {
+            var size=Pair(Document?.Root["sceneSize"]);
+            var w=size[0]>0?size[0]:960;
+            var h=size[1]>0?size[1]:540;
+            return new Rect(-w/2,-h/2,w,h);
+        }
+    }
+    public Rect CameraBounds
+    {
+        get
+        {
+            var camera=Document?.Root["camera"] as JsonObject;
+            var view=camera?["viewport"] as JsonArray;
+            var position=Pair(camera?["position"]);
+            var z=Math.Max(.001,Num(camera?["zoom"],1));
+            var w=(view is { Count:4 }?Math.Max(1,Num(view[2])):960)/z;
+            var h=(view is { Count:4 }?Math.Max(1,Num(view[3])):540)/z;
+            return new Rect(position[0]-w/2,position[1]-h/2,w,h);
+        }
+    }
     public bool Snap { get; set; } = true;
     internal Action<DrawingContext>? DrawStroke;
     internal string ActiveLayer { get; set; } = "All";
@@ -53,7 +78,8 @@ public sealed class SceneViewport : FrameworkElement
         pan = new(); zoom = 1; centerWorld = new();
         if (Document is not null)
         {
-            var bounds = Rect.Empty;
+            var bounds = selection ? Rect.Empty : Room;
+            if(!selection && Guides) bounds.Union(CameraBounds);
             foreach (var obj in Document.Objects.OfType<JsonObject>())
             {
                 if (selection && obj["id"]?.GetValue<int>() != SelectedId) continue;
@@ -69,7 +95,7 @@ public sealed class SceneViewport : FrameworkElement
                 if (ActualWidth > 100 && ActualHeight > 100)
                 {
                     var fit = Math.Min((ActualWidth - 60) / Math.Max(1, bounds.Width), (ActualHeight - 80) / Math.Max(1, bounds.Height));
-                    zoom = Math.Clamp(fit / Scale, .05, 8);
+                    zoom = Math.Clamp(fit / Scale, .00001, 8);
                 }
             }
         }
@@ -193,6 +219,8 @@ public sealed class SceneViewport : FrameworkElement
         if (Document is null) return;
         dc.PushClip(new RectangleGeometry(new(0, 0, ActualWidth, ActualHeight)));
         dc.PushTransform(new MatrixTransform(new Matrix(Scale, 0, 0, Scale, Center.X, Center.Y)));
+        if(Document.Root["camera"] is JsonObject camera && camera["clearColor"] is JsonArray { Count:4 } c)
+            dc.DrawRectangle(BrushFor($"#{(int)Num(c[0]):X2}{(int)Num(c[1]):X2}{(int)Num(c[2]):X2}"),null,CameraBounds);
         foreach (var obj in Document.Objects.OfType<JsonObject>().OrderBy(o => o["renderLayer"]?.GetValue<int>() ?? 0)
                      .ThenBy(o => o["drawOrder"]?.GetValue<int>() ?? 0))
         {
@@ -218,6 +246,12 @@ public sealed class SceneViewport : FrameworkElement
                     dc.DrawRectangle(BrushFor("#FFD3A7"), null, new(p.X - 2 / Scale, p.Y - 2 / Scale, 4 / Scale, 4 / Scale));
             }
             dc.Pop();
+        }
+        if(Guides)
+        {
+            dc.DrawRectangle(null,PenFor("#D6A36B",1.3/Scale),Room);
+            var border=new Pen(BrushFor("#89C9FF"),1.4/Scale) { DashStyle=DashStyles.Dash };
+            dc.DrawRectangle(null,border,CameraBounds);
         }
         DrawStroke?.Invoke(dc);
         dc.Pop(); dc.Pop();
@@ -262,7 +296,7 @@ public sealed class SceneViewport : FrameworkElement
         autoFrame = false;
         var p = e.GetPosition(this);
         var world = ToWorld(p);
-        zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), .25, 8);
+        zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), .00001, 8);
         pan = new(p.X - ActualWidth / 2 - (world.X - centerWorld.X) * Scale,
             p.Y - ActualHeight / 2 - 12 - (world.Y - centerWorld.Y) * Scale);
         InvalidateVisual(); Report(); e.Handled = true;
@@ -302,7 +336,7 @@ public sealed class SceneViewport : FrameworkElement
             dragging = false; dragId = null; ReleaseMouseCapture();
             if (id is { } selected && Document is not null && change.Length > .5)
             {
-                double SnapValue(double v) => Snap ? Math.Round(v / 8) * 8 : v;
+                double SnapValue(double v) => Snap ? Math.Round(v / SnapStep) * SnapStep : v;
                 if (Tool == "Move" && Document.Find(selected) is { } moved)
                 {
                     var local = LocalDelta(moved, change);

@@ -151,7 +151,7 @@ public partial class MainWindow
         }
         state["resourceKind"]=a.Kind; state["resource"]=a.RelativePath;
         var size=SceneViewport.Pair(state["size"],32);
-        double Snap(double n)=>Viewport.Snap?Math.Round(n/8)*8:n;
+        double Snap(double n)=>Viewport.Snap?Math.Round(n/Viewport.SnapStep)*Viewport.SnapStep:n;
         selected=document.Add(LabelOf(a),state["type"]?.ToString()??"editor.shape",Snap(p.X-size[0]/2),Snap(p.Y-size[1]/2),state,a.Kind=="Image"?2:3);
         activeAsset=null; Refresh(); Status.Text="Placed "+LabelOf(a);
     }

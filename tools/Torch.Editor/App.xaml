@@ -10,6 +10,15 @@
   <SolidColorBrush x:Key="Accent" Color="#F47C54"/>
   <SolidColorBrush x:Key="Hover" Color="#303743"/>
   <SolidColorBrush x:Key="Selected" Color="#40312F"/>
+  <Style TargetType="ToolTip">
+   <Setter Property="Background" Value="#2C333E"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
+   <Setter Property="BorderBrush" Value="#4C5666"/><Setter Property="Padding" Value="9,6"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
+    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+     <ContentPresenter/>
+    </Border>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style TargetType="Window">
    <Setter Property="Background" Value="{StaticResource Shell}"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
    <Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/>

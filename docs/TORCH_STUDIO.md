@@ -26,6 +26,15 @@ the new group. Drag root objects onto named groups or use their context
 menus to move them. Right-click a group to rename or remove it. Groups
 are saved as editor metadata and leave transform parenting unchanged.
 
+Click the scene name in the tree or the cube in the Inspector header to
+show scene properties. Scene size uses world units centered on the origin.
+Camera resolution uses pixels. For example, 1280 × 720 at zoom 2 shows
+640 × 360 world units. The amber outline marks the scene, and the dashed
+blue outline marks the camera. The two overlap at matching dimensions.
+Scene size is available as `Scene.WorldSize` and does not constrain physics.
+The bundled player sizes its render target to the camera viewport. Custom
+games must configure a GameConfig.View large enough for their camera viewports.
+
 Use the viewport toolbar for selection, move, rotate and scale. Q, W, E and R
 select those tools. Drag with the middle or right mouse button to pan, use the
 wheel to zoom, and press F to frame the scene or Shift+F to frame the selection. The View menu provides camera

@@ -113,7 +113,10 @@ public partial class MainWindow : Window
     private void BuildInspectorPanel()
     {
         var panel = new DockPanel();
-        var header = PanelHeader(Header("Inspector"));
+        var header = PanelHeader(Header("Inspector",ActionIcon("scene","Scene properties",()=>
+        {
+            StopBrush(); activeAsset=null; selected=null; CenterTabs.SelectedIndex=0; RefreshSelection();
+        })));
         MakeDockable(header, "Inspector");
         DockPanel.SetDock(header, Dock.Top); panel.Children.Add(header);
         inspector.Margin = new(12, 4, 12, 14);
@@ -383,6 +386,12 @@ public partial class MainWindow : Window
         row.Children.Add(Text(label, 12, "#A0A6B1"));
         var hint = label switch
         {
+            "Width" or "Height" when selected==null => "Scene extent in world units, centered on the world origin.",
+            "Width px" or "Height px" => "Camera output in pixels. Zoom controls the area visible in world units.",
+            "Center X" or "Center Y" => "Camera center in world units.",
+            "Zoom" => "Pixels per world unit. At 2× zoom the camera sees half the width and height.",
+            "Snap step" => "Placement and movement interval in world units.",
+            "Clear hex" => "Camera background in #RRGGBB. Leave blank for the default.",
             "Type ID" => "Identifier registered with ObjectRegistry.",
             "Tags" => "Comma-separated object tags.",
             "Parent ID" => "Scene object ID. Leave empty for a root object.",
@@ -392,7 +401,7 @@ public partial class MainWindow : Window
             _ when label.StartsWith("Scale", StringComparison.Ordinal) => "Local scale multiplier.",
             _ => label + " for the selected scene object."
         };
-        var input = new TextBox { Text = value, ToolTip = hint };
+        var input = new TextBox { Text = value, ToolTip = hint, Padding=new(6,2,6,2) };
         Grid.SetColumn(input, 1); row.Children.Add(input); inspector.Children.Add(row);
         var previous = value;
         void Apply()
@@ -401,7 +410,7 @@ public partial class MainWindow : Window
             var next = input.Text;
             try { commit(next); previous = next; Refresh(); }
             catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidOperationException or InvalidDataException)
-            { input.Text = previous; Status.Text = $"Object {selected} · {label}: {ex.Message}"; }
+            { input.Text = previous; Status.Text = $"{(selected==null?"Scene":"Object "+selected)} · {label}: {ex.Message}"; }
         }
         input.LostKeyboardFocus += (_, _) => Apply();
         input.KeyDown += (_, e) => { if (e.Key == WpfKey.Enter) { Apply(); e.Handled = true; } };

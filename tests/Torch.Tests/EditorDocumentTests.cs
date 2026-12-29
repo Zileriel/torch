@@ -7,6 +7,31 @@ namespace Torch.Tests;
 public sealed class EditorDocumentTests
 {
     [Fact]
+    public void CameraViewportAndWorldBoundsRoundTripIndependently()
+    {
+        var doc=SceneDocument.Create();
+        doc.Edit(root=>{
+            root["sceneSize"]=new JsonArray(2048,1024);
+            root["camera"]!["viewport"]=new JsonArray(0,0,640,360);
+            root["camera"]!["zoom"]=2;
+        });
+        using var stream=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(doc.Serialize()));
+        var registry=new ObjectRegistry();
+        using var scene=SceneSerializer.Load(stream,registry);
+        Assert.Equal(new System.Numerics.Vector2(2048,1024),scene.WorldSize);
+        Assert.Equal(new Viewport(0,0,640,360),scene.Camera.Viewport);
+        Assert.Equal(2,scene.Camera.Zoom);
+        using var output=new MemoryStream();
+        SceneSerializer.Save(scene,registry,output);
+        output.Position=0;
+        using var reopened=SceneSerializer.Load(output,registry);
+        Assert.Equal(scene.WorldSize,reopened.WorldSize);
+        Assert.Equal(scene.Camera.Viewport,reopened.Camera.Viewport);
+        doc.Undo();
+        Assert.Null(doc.Root["sceneSize"]);
+    }
+
+    [Fact]
     public void RenamingSpriteUpdatesReferencesAndUndoWithoutChangingNames()
     {
         var root=Directory.CreateTempSubdirectory("torch-rename-").FullName;
