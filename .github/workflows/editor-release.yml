@@ -1,0 +1,22 @@
+name: Publish Torch Studio
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test
+        run: dotnet test tests/Torch.Tests -c Release
+      - name: Publish Windows editor
+        shell: pwsh
+        run: ./scripts/publish-editor.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TorchStudio-win-x64
+          path: artifacts/TorchStudio-release/TorchStudio-win-x64.zip

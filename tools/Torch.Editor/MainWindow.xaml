@@ -41,7 +41,7 @@
    </DockPanel>
   </Border>
   <Grid Grid.Row="2" x:Name="Workspace">
-   <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="210"/><RowDefinition Height="5"/><RowDefinition Height="220" MinHeight="95"/></Grid.RowDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="210"/><RowDefinition Height="5"/><RowDefinition Height="240" MinHeight="185"/></Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="222" MinWidth="145"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*" MinWidth="250"/><ColumnDefinition Width="5"/><ColumnDefinition Width="282" MinWidth="180"/></Grid.ColumnDefinitions>
    <ContentControl x:Name="LeftSlot" Grid.Row="0" Grid.Column="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
    <GridSplitter Grid.Row="0" Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>

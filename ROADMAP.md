@@ -80,20 +80,35 @@ Completion: local packages, project templates, publishing and asset tools, plugi
 
 ## Phase 13 — IDE foundation
 
+Status: complete. The scene document, native workspace, viewport and inspector
+support version 1 scene files and undoable edits.
+
 Install Impeccable, establish the desktop design system, and ship a native editor shell with a project document model, scene hierarchy, inspector, viewport, undo and persistence.
 
 ## Phase 14 — Asset workflow
+
+Status: complete. The browser indexes project files, tracks text references
+and tags, previews assets, imports files and watches external changes.
 
 Index project files, search and tag assets, show image previews and dependency references, watch for external changes, and support import.
 
 ## Phase 15 — Authoring tools
 
+Status: complete for the documented formats. Tile, timeline, state graph,
+UI layout, audio mix, shader and C# editors are integrated into Studio.
+
 Provide tile painting, timeline and state editing, UI layout, shader and audio controls, a script editor and external IDE handoff. Preserve engine JSON and source files.
 
 ## Phase 16 — Runtime and delivery
 
+Status: complete. Opt-in runtime inspection, process controls, profiling,
+desktop profiles, asset filtering and CLI packaging are available.
+
 Add process-based run and build workflows, runtime telemetry, logs, profiling, build presets and CLI integration. Persist workspace layout and expose schema guidance.
 
 ## Phase 17 — Verification and distribution
+
+Status: Windows x64 release publishing and verification are documented in
+[Torch Studio](docs/TORCH_STUDIO.md). Native editor support is currently Windows.
 
 Test document operations and workflows, publish a Windows x64 executable, document limitations and verify startup.

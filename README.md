@@ -11,6 +11,13 @@ Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) for its window 
 
 ## Build and run
 
+### Torch Studio
+
+The Windows desktop editor includes a scene viewport, inspector, dockable
+workspace, asset browser, authoring tools, C# services and runtime inspection.
+Run `dotnet run --project tools/Torch.Editor` or publish it with
+`./scripts/publish-editor.ps1`. See [Torch Studio](docs/TORCH_STUDIO.md).
+
 ```powershell
 dotnet build Torch.slnx
 dotnet run --project samples/Sample
@@ -83,4 +90,6 @@ Add controls to screen-space and world-space canvases. Torch includes layout pan
 
 ## Status
 
-Phases 1 through 12 are implemented. Windows x64 publishing and execution were verified. Linux and macOS native execution remains to be verified. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+The engine and Windows Torch Studio are implemented. Windows x64 publishing
+and execution are verified. Linux and macOS native execution remains to be
+verified. See the roadmap and Studio documentation for current limitations.

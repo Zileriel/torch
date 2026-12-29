@@ -40,6 +40,15 @@ public sealed class SceneDocument
                 throw new InvalidDataException("Scene object IDs must be unique.");
             if (obj["type"] is null || obj["name"] is null)
                 throw new InvalidDataException("Each scene object needs a type and name.");
+            var id = obj["id"]!.GetValue<int>();
+            if (string.IsNullOrWhiteSpace(obj["type"]!.GetValue<string>()))
+                throw new InvalidDataException($"Object {id}: type ID cannot be empty.");
+            if (obj["renderLayer"] is { } layer && (layer.GetValue<int>() < 0 || layer.GetValue<int>() > 31))
+                throw new InvalidDataException($"Object {id}: render layer must be between 0 and 31.");
+            if (obj["rotation"] is null || !double.IsFinite(obj["rotation"]!.GetValue<double>()))
+                throw new InvalidDataException($"Object {id}: rotation must be finite.");
+            if (obj["tags"] is not JsonArray tags || tags.Any(t => t is null || t.GetValue<string>() is null))
+                throw new InvalidDataException($"Object {id}: tags must be a string array.");
             foreach (var key in new[] { "position", "scale" })
                 if (obj[key] is not JsonArray vector || vector.Count != 2 ||
                     vector.Any(v => v is null || !double.IsFinite(v.GetValue<double>())))

@@ -244,7 +244,18 @@ public partial class MainWindow : Window
         row.ColumnDefinitions.Add(new() { Width = new(76) });
         row.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         row.Children.Add(Text(label, 12, "#A0A6B1"));
-        var input = new TextBox { Text = value };
+        var hint = label switch
+        {
+            "Type ID" => "Identifier registered with ObjectRegistry.",
+            "Tags" => "Comma-separated object tags.",
+            "Parent ID" => "Scene object ID. Leave empty for a root object.",
+            "Rotation" => "Local rotation in degrees.",
+            "Layer" => "Render layer from 0 to 31.",
+            _ when label.StartsWith("Position", StringComparison.Ordinal) => "Local position in world units.",
+            _ when label.StartsWith("Scale", StringComparison.Ordinal) => "Local scale multiplier.",
+            _ => label + " for the selected scene object."
+        };
+        var input = new TextBox { Text = value, ToolTip = hint };
         Grid.SetColumn(input, 1); row.Children.Add(input); inspector.Children.Add(row);
         var previous = value;
         void Apply()
@@ -252,8 +263,8 @@ public partial class MainWindow : Window
             if (input.Text == previous) return;
             var next = input.Text;
             try { commit(next); previous = next; Refresh(); }
-            catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException or InvalidDataException)
-            { input.Text = previous; Status.Text = ex.Message; }
+            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidOperationException or InvalidDataException)
+            { input.Text = previous; Status.Text = $"Object {selected} · {label}: {ex.Message}"; }
         }
         input.LostKeyboardFocus += (_, _) => Apply();
         input.KeyDown += (_, e) => { if (e.Key == WpfKey.Enter) { Apply(); e.Handled = true; } };
@@ -308,7 +319,7 @@ public partial class MainWindow : Window
     {
         document = doc; projectRoot = root; selected = doc.Objects.OfType<JsonObject>().FirstOrDefault(o =>
             o["name"]?.GetValue<string>() == "Workshop")?["id"]?.GetValue<int>();
-        Viewport.AssetRoot = root; Viewport.Frame();
+        Viewport.AssetRoot = root; Viewport.Document = doc; Viewport.Frame();
         ProjectLabel.Text = new DirectoryInfo(root).Name;
         Refresh();
         WorkspaceChanged();
@@ -433,7 +444,7 @@ public partial class MainWindow : Window
         }
         if (Keyboard.FocusedElement is TextBox or System.Windows.Documents.Run || Keyboard.FocusedElement is RichTextBox) return;
         if (e.Key == WpfKey.Delete) { DeleteObject(); e.Handled = true; }
-        else if (e.Key == WpfKey.F) { Viewport.Frame(); e.Handled = true; }
+        else if (e.Key == WpfKey.F) { Viewport.Frame(Keyboard.Modifiers == ModifierKeys.Shift); e.Handled = true; }
         else if (e.Key is WpfKey.Q or WpfKey.W or WpfKey.E or WpfKey.R)
         {
             Viewport.Tool = e.Key switch { WpfKey.Q => "Select", WpfKey.W => "Move", WpfKey.E => "Rotate", _ => "Scale" };

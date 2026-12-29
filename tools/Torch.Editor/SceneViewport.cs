@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Torch.Editor.Core;
 using Point = System.Windows.Point;
 
@@ -13,6 +14,7 @@ public sealed class SceneViewport : FrameworkElement
     private static readonly Dictionary<string, Brush> BrushesByColor = new();
     private readonly Dictionary<string, DrawingGroup> art = new();
     private Point pan;
+    private Point centerWorld;
     private double zoom = 1;
     private Point last;
     private Point start;
@@ -30,6 +32,7 @@ public sealed class SceneViewport : FrameworkElement
     public event Action<int?>? SelectionChanged;
     public event Action? Changed;
     public event Action<string>? ViewChanged;
+    public SceneViewport() => RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
@@ -37,13 +40,40 @@ public sealed class SceneViewport : FrameworkElement
     }
 
     private double Scale => Math.Max(.05, Math.Min((ActualWidth - 44) / 960, (ActualHeight - 80) / 520)) * zoom;
-    private Point Center => new(ActualWidth / 2 + pan.X, ActualHeight / 2 + 12 + pan.Y);
+    private Point Center => new(ActualWidth / 2 + pan.X - centerWorld.X * Scale,
+        ActualHeight / 2 + 12 + pan.Y - centerWorld.Y * Scale);
     private Point ToWorld(Point p) => new((p.X - Center.X) / Scale, (p.Y - Center.Y) / Scale);
-    public void Frame() { pan = new(); zoom = 1; InvalidateVisual(); Report(); }
+    public void Frame(bool selection = false)
+    {
+        pan = new(); zoom = 1; centerWorld = new();
+        if (Document is not null)
+        {
+            var bounds = Rect.Empty;
+            foreach (var obj in Document.Objects.OfType<JsonObject>())
+            {
+                if (selection && obj["id"]?.GetValue<int>() != SelectedId) continue;
+                var size = SizeOf(obj);
+                var matrix = World(obj);
+                var rect = new Rect(0, 0, Math.Max(1, size[0]), Math.Max(1, size[1]));
+                rect.Transform(matrix);
+                bounds.Union(rect);
+            }
+            if (!bounds.IsEmpty)
+            {
+                centerWorld = new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+                if (ActualWidth > 100 && ActualHeight > 100)
+                {
+                    var fit = Math.Min((ActualWidth - 60) / Math.Max(1, bounds.Width), (ActualHeight - 80) / Math.Max(1, bounds.Height));
+                    zoom = Math.Clamp(fit / Scale, .05, 8);
+                }
+            }
+        }
+        InvalidateVisual(); Report();
+    }
     public void Preset(string preset)
     {
-        pan = new();
-        zoom = preset switch { "Close" => 2, "Overview" => .75, _ => 1 };
+        Frame();
+        zoom *= preset switch { "Close" => 2, "Overview" => .75, _ => 1 };
         InvalidateVisual(); Report();
     }
     private void Report() => ViewChanged?.Invoke($"2D  ·  {Scale * 100:F0}%  ·  {Tool}");
@@ -74,13 +104,24 @@ public sealed class SceneViewport : FrameworkElement
     {
         var pos = Pair(obj["position"]);
         var scale = Pair(obj["scale"], 1);
-        var matrix = Matrix.Identity;
-        matrix.Scale(scale[0], scale[1]);
-        matrix.Rotate(Num(obj["rotation"]));
         var id = obj["id"]!.GetValue<int>();
-        matrix.Translate(pos[0] + (dragging && dragId == id && Tool == "Move" ? delta.X : 0),
-            pos[1] + (dragging && dragId == id && Tool == "Move" ? delta.Y : 0));
+        var active = dragging && dragId == id;
+        var factor = active && Tool == "Scale" ? Math.Max(.1, 1 + delta.X / 100) : 1;
+        var matrix = Matrix.Identity;
+        matrix.Scale(scale[0] * factor, scale[1] * factor);
+        matrix.Rotate(Num(obj["rotation"]) + (active && Tool == "Rotate" ? Math.Round(delta.X / 4) * 5 : 0));
+        var move = active && Tool == "Move" ? LocalDelta(obj, delta) : new Vector();
+        matrix.Translate(pos[0] + move.X, pos[1] + move.Y);
         return matrix;
+    }
+    private Vector LocalDelta(JsonObject obj, Vector movement)
+    {
+        if (obj["parent"] is { } p && Document?.Find(p.GetValue<int>()) is { } parent)
+        {
+            var matrix = World(parent);
+            if (matrix.HasInverse) { matrix.Invert(); return matrix.Transform(movement); }
+        }
+        return movement;
     }
     private Matrix World(JsonObject obj, int depth = 0)
     {
@@ -95,6 +136,27 @@ public sealed class SceneViewport : FrameworkElement
         var state = State(obj);
         var kind = state?["kind"]?.GetValue<string>() ?? "shape";
         var seed = state?["seed"]?.GetValue<int>() ?? 1;
+        var texture = state?["texture"]?.ToString();
+        if (!string.IsNullOrWhiteSpace(texture) && AssetRoot is not null)
+        {
+            try
+            {
+                var full = Path.GetFullPath(Path.Combine(AssetRoot, texture));
+                var relative = Path.GetRelativePath(AssetRoot, full);
+                if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) && File.Exists(full))
+                {
+                    var imageKey = full + "/" + File.GetLastWriteTimeUtc(full).Ticks + "/" + size[0] + "/" + size[1];
+                    if (art.TryGetValue(imageKey, out var imageCached)) return imageCached;
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.UriSource = new Uri(full); bitmap.EndInit(); bitmap.Freeze();
+                    var imageGroup = new DrawingGroup();
+                    using (var context = imageGroup.Open()) context.DrawImage(bitmap, new(0, 0, size[0], size[1]));
+                    imageGroup.Freeze(); art[imageKey] = imageGroup; return imageGroup;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or ArgumentException) { }
+        }
         var key = $"{kind}/{size[0]}/{size[1]}/{seed}";
         if (art.TryGetValue(key, out var cached)) return cached;
         var group = new DrawingGroup();
@@ -189,7 +251,8 @@ public sealed class SceneViewport : FrameworkElement
         var p = e.GetPosition(this);
         var world = ToWorld(p);
         zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), .25, 8);
-        pan = new(p.X - ActualWidth / 2 - world.X * Scale, p.Y - ActualHeight / 2 - 12 - world.Y * Scale);
+        pan = new(p.X - ActualWidth / 2 - (world.X - centerWorld.X) * Scale,
+            p.Y - ActualHeight / 2 - 12 - (world.Y - centerWorld.Y) * Scale);
         InvalidateVisual(); Report(); e.Handled = true;
     }
     protected override void OnMouseDown(MouseButtonEventArgs e)
@@ -227,8 +290,11 @@ public sealed class SceneViewport : FrameworkElement
             if (id is { } selected && Document is not null && change.Length > .5)
             {
                 double SnapValue(double v) => Snap ? Math.Round(v / 8) * 8 : v;
-                if (Tool == "Move")
-                    Document.Set(selected, "position", new JsonArray(SnapValue(original[0] + change.X), SnapValue(original[1] + change.Y)));
+                if (Tool == "Move" && Document.Find(selected) is { } moved)
+                {
+                    var local = LocalDelta(moved, change);
+                    Document.Set(selected, "position", new JsonArray(SnapValue(original[0] + local.X), SnapValue(original[1] + local.Y)));
+                }
                 else if (Tool == "Rotate" && Document.Find(selected) is { } o)
                     Document.Set(selected, "rotation", JsonValue.Create(Num(o["rotation"]) + Math.Round(change.X / 4) * 5));
                 else if (Tool == "Scale" && Document.Find(selected) is { } scaled)
@@ -241,5 +307,10 @@ public sealed class SceneViewport : FrameworkElement
             }
             delta = new(); InvalidateVisual();
         }
+    }
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        panning = dragging = false; dragId = null; delta = new(); InvalidateVisual();
     }
 }
