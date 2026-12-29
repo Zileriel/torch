@@ -1,10 +1,16 @@
 <h1 align="center">
-  <img src="tools/Torch.Editor/Assets/torch-logo.png" width="96" height="96" alt="">
+  <img src="docs/torch-logo.svg" width="96" height="96" alt="Torch logo">
   <br>
   Torch
 </h1>
 
 <p align="center">A 2D game engine written in C# with a desktop editor for Windows.</p>
+
+<p align="center">
+  <a href="https://github.com/Zileriel/torch/releases/latest/download/TorchStudio-win-x64.zip"><strong>Download Torch Studio for Windows x64</strong></a>
+  · <a href="https://github.com/Zileriel/torch/releases">All releases</a>
+  · <a href="docs/TORCH_STUDIO.md">Studio guide</a>
+</p>
 
 [![Garden open in Torch Studio with a pixel art scene, resource tree and camera inspector](docs/screenshots/scene.png)](docs/screenshots/scene.png)
 

@@ -1,13 +1,23 @@
 name: Publish Torch Studio
 
 on:
+  push:
+    branches: ['**']
+  pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  publish:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -22,3 +32,51 @@ jobs:
         with:
           name: TorchStudio-win-x64
           path: artifacts/TorchStudio-desktop/TorchStudio-win-x64.zip
+          if-no-files-found: error
+
+  release:
+    needs: build
+    # Never publish untrusted fork binaries under the project's name.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TorchStudio-win-x64
+      - name: Publish Windows ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=TorchStudio-win-x64.zip
+          sha256sum "$archive" > "$archive.sha256"
+          tag="v0.1.$GITHUB_RUN_NUMBER"
+          flags=()
+          if [[ -n "$PR" || "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            tag="$tag-preview.${PR:-branch}"
+            flags+=(--prerelease --latest=false)
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          **Windows x64** · Self-contained desktop editor
+
+          Download `TorchStudio-win-x64.zip`, extract the entire folder and run `Torch.Studio.exe`.
+          The first launch opens Garden, a sample project with sprites, objects and a tile set.
+
+          [Studio guide](https://github.com/Zileriel/torch/blob/main/docs/TORCH_STUDIO.md)
+          NOTES
+          gh release create "$tag" "$archive" "$archive.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$TARGET" \
+            --title "Torch Studio $tag" --notes-file notes.md "${flags[@]}"
