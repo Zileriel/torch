@@ -112,3 +112,9 @@ Status: Windows x64 release publishing and verification are documented in
 [Torch Studio](docs/TORCH_STUDIO.md). Native editor support is currently Windows.
 
 Test document operations and workflows, publish a Windows x64 executable, document limitations and verify startup.
+
+## Studio authoring pass
+
+1. Replace the file grid with a resource tree, folder management and contextual inspection. Repair common input controls.
+2. Enforce typed scene placement, support tile brushes and integrate sprite and object resources.
+3. Improve dedicated editors, verify Windows interaction and ship a portable build.

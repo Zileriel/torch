@@ -75,6 +75,10 @@ public partial class MainWindow
             if (open.ShowDialog(this) == true) OpenAuthoringFile(open.FileName, assetKind);
             return;
         }
+        NewStructured(assetKind);
+    }
+    private void NewStructured(string assetKind)
+    {
         var template = assetKind switch
         {
             "Tile map" => ("tilemap", "{\"Version\":1,\"Width\":8,\"Height\":8,\"TileSize\":16,\"Tiles\":[" + string.Join(",", Enumerable.Repeat(0, 64)) + "]}"),

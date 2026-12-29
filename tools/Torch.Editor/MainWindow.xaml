@@ -37,16 +37,16 @@
   <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
    <DockPanel Margin="10,0">
     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-     <Button Style="{StaticResource IconButton}" Tag="open" Content="Open" Click="OpenScene" ToolTip="Open scene (Ctrl+O)"/>
-     <Button Style="{StaticResource IconButton}" Tag="save" Content="Save" Click="SaveScene" ToolTip="Save scene (Ctrl+S)"/>
+     <Button Style="{StaticResource IconButton}" Tag="open" AutomationProperties.Name="Open" Width="34" Height="30" Click="OpenScene" ToolTip="Open scene (Ctrl+O)"/>
+     <Button Style="{StaticResource IconButton}" Tag="save" AutomationProperties.Name="Save" Width="34" Height="30" Click="SaveScene" ToolTip="Save scene (Ctrl+S)"/>
      <Border Width="1" Height="22" Background="{StaticResource Line}" Margin="8,0"/>
-     <Button Style="{StaticResource IconButton}" Tag="undo" Content="Undo" Click="Undo" ToolTip="Undo (Ctrl+Z)"/>
-     <Button Style="{StaticResource IconButton}" Tag="redo" Content="Redo" Click="Redo" ToolTip="Redo (Ctrl+Y)"/>
+     <Button Style="{StaticResource IconButton}" Tag="undo" AutomationProperties.Name="Undo" Width="34" Height="30" Click="Undo" ToolTip="Undo (Ctrl+Z)"/>
+     <Button Style="{StaticResource IconButton}" Tag="redo" AutomationProperties.Name="Redo" Width="34" Height="30" Click="Redo" ToolTip="Redo (Ctrl+Y)"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-     <Button Style="{StaticResource IconButton}" Tag="run" x:Name="RunButton" Background="#B95336" Foreground="White" Content="Run" Click="RunProject" Margin="0,0,5,0"/>
-     <Button Style="{StaticResource IconButton}" Tag="stop" Content="Stop" Click="StopProject" Margin="0,0,5,0"/>
-     <Button Style="{StaticResource IconButton}" Tag="build" Content="Build" Click="BuildProject"/>
+     <Button Style="{StaticResource IconButton}" Tag="run" x:Name="RunButton" Background="#B95336" Foreground="White" ToolTip="Run project" AutomationProperties.Name="Run" Width="34" Height="30" Click="RunProject" Margin="0,0,5,0"/>
+     <Button Style="{StaticResource IconButton}" Tag="stop" ToolTip="Stop project" AutomationProperties.Name="Stop" Width="34" Height="30" Click="StopProject" Margin="0,0,5,0"/>
+     <Button Style="{StaticResource IconButton}" Tag="build" ToolTip="Build project" AutomationProperties.Name="Build" Width="34" Height="30" Click="BuildProject"/>
     </StackPanel>
     <Button Style="{StaticResource IconButton}" Tag="search" Content="Search commands  ·  Ctrl+K"
      Background="#292F39" Foreground="{StaticResource Muted}" Padding="10,5" Margin="12,0"

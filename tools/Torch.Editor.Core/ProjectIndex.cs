@@ -16,6 +16,8 @@ public static partial class ProjectIndex
 
     public static string Kind(string path) => path.ToLowerInvariant() switch
     {
+        var p when p.EndsWith(".object.json") => "Object",
+        var p when p.EndsWith(".tileset.json") => "Tileset",
         var p when p.EndsWith(".scene.json") => "Scene",
         var p when p.EndsWith(".tilemap.json") => "Tile map",
         var p when p.EndsWith(".timeline.json") => "Timeline",

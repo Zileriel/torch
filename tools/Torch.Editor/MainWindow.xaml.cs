@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Viewport.SelectionChanged += id => { selected = id; RefreshSelection(); };
+        Viewport.SelectionChanged += id => { activeAsset = null; selected = id; RefreshSelection(); };
         Viewport.Changed += Refresh;
         Viewport.ViewChanged += value => ViewportStatus.Text = value;
         SnapToggle.Checked += (_, _) => Viewport.Snap = true;
@@ -69,7 +69,7 @@ public partial class MainWindow : Window
         {
             if (refreshing) return;
             if (hierarchy.SelectedItem is not TreeRow { Id: >= 0 } row) return;
-            selected = row.Id;
+            activeAsset = null; selected = row.Id;
             RefreshSelection();
         };
         hierarchy.MouseDoubleClick += (_, _) => Viewport.Frame(true);
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
         hierarchy.PreviewMouseLeftButtonDown += (_, e) => dragStart = e.GetPosition(hierarchy);
         hierarchy.PreviewMouseMove += (_, e) =>
         {
-            if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed ||
+            if (Mouse.Captured != null || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed ||
                 (e.GetPosition(hierarchy) - dragStart).Length < SystemParameters.MinimumHorizontalDragDistance + 3) return;
             if (hierarchy.SelectedItem is TreeRow { Id: >= 0 } row && document.Find(row.Id)?["parent"] is null)
                 DragDrop.DoDragDrop(hierarchy, new DataObject("TorchObject", row.Id), DragDropEffects.Move);
@@ -265,9 +265,10 @@ public partial class MainWindow : Window
     private void RefreshInspector()
     {
         inspector.Children.Clear();
+        if (activeAsset is { } asset) { InspectAsset(asset); return; }
         if (selected is not { } id || document.Find(id) is not { } obj)
         {
-            inspector.Children.Add(Text("Select an object to inspect its properties.", 13, "#A0A6B1"));
+            InspectScene();
             return;
         }
         var identity = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 4, 0, 10) };
@@ -414,6 +415,7 @@ public partial class MainWindow : Window
     }
     private void AddObject()
     {
+        activeAsset = null;
         selected = document.Add("New object", "editor.shape");
         Refresh();
     }
@@ -470,8 +472,7 @@ public partial class MainWindow : Window
     private void SetDocument(SceneDocument doc, string root)
     {
         collapsed.Clear(); collapsedGroups.Clear(); seenAutomaticGroups.Clear();
-        document = doc; projectRoot = root; selected = doc.Objects.OfType<JsonObject>().FirstOrDefault(o =>
-            o["name"]?.GetValue<string>() == "Workshop")?["id"]?.GetValue<int>();
+        document = doc; projectRoot = root; selected = null; activeAsset = null; CenterTabs.SelectedIndex = 0;
         Viewport.AssetRoot = root; Viewport.Document = doc; Viewport.Frame();
         ProjectLabel.Text = new DirectoryInfo(root).Name;
         Refresh();
@@ -587,6 +588,15 @@ public partial class MainWindow : Window
     private void ToolsMenu(object sender, RoutedEventArgs e) => Popup(sender, ["Assets", "Scripts", "Tile map", "Timeline", "State machine", "UI layout", "Shader", "Audio mixer", "Console", "Profiler"], OpenTool);
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (tree.IsKeyboardFocusWithin && Keyboard.FocusedElement is not TextBox)
+        {
+            if (tree.SelectedItem is TreeViewItem { Tag: IndexedAsset a } item)
+            {
+                if (e.Key == WpfKey.F2) { BeginRename(item, a); e.Handled = true; }
+                if (e.Key == WpfKey.Enter) { OpenAsset(a); e.Handled = true; }
+            }
+            if (Keyboard.Modifiers == ModifierKeys.None) return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (e.Key == WpfKey.K) { ShowCommands(this, e); e.Handled = true; }
