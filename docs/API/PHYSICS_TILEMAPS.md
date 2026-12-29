@@ -32,7 +32,7 @@ body.CollisionStarted += contact =>
 
 ## Tilemaps
 
-`TileSet` maps integer IDs to `TileDefinition` values with a Torch `Color` and an `IsSolid` flag. `TileMap` stores a rectangular grid and renders it in the world pass. It can save/load version 1 JSON through a stream:
+`TileSet` maps integer IDs to `TileDefinition` values with a Torch `Color`, an `IsSolid` flag, and optional `SideDepth` for visible tile thickness. `TileMap` stores a rectangular grid and renders it in the world pass. It can save/load version 1 JSON through a stream:
 
 ```csharp
 var tiles = new TileSet()
@@ -48,7 +48,7 @@ When started in a scene, the map creates one static body and combines adjacent s
 
 ## Isometric projection and picking
 
-`IsometricProjection.TileToWorld` and `WorldToTile` convert between grid and world coordinates for configurable diamond dimensions and elevation. `IsometricTileMap` stores elevation independently for each cell, sorts cells by projected depth for painter rendering, and supports `PickTile(worldPosition)` for pointer hit testing. Solid cells create convex diamond fixtures through `PhysicsBody.AddPolygon`. `IsWalkable` and `GetNavigableNeighbors` expose cardinal grid neighbors while respecting solid cells and a maximum elevation step, ready for a pathfinding service.
+`IsometricProjection.TileToWorld` and `WorldToTile` convert between grid and world coordinates for configurable diamond dimensions and elevation. `IsometricTileMap` stores elevation independently for each cell, sorts cells by projected depth for painter rendering, and supports `PickTile(worldPosition)` for pointer hit testing. Tile `SideDepth` controls base-layer extrusion; elevation adds to that depth. Solid cells create convex diamond fixtures through `PhysicsBody.AddPolygon`. `IsWalkable` and `GetNavigableNeighbors` expose cardinal grid neighbors while respecting solid cells and a maximum elevation step, ready for a pathfinding service.
 
 ```csharp
 var map = new IsometricTileMap(12, 8, 64, 32, tiles, elevationStep: 12);

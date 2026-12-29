@@ -1,10 +1,13 @@
 using System.Numerics;
 using Torch;
+using Torch.Animation;
+using Torch.Audio;
 using Torch.Physics;
 using Torch.Tilemaps;
 using Torch.UI;
 
-new Engine(new GameConfig { Title = "Torch - Isometric Explorer", Width = 960, Height = 540 })
+new Engine(new GameConfig { Title = "Torch - Isometric Explorer", Width = 960, Height = 540,
+    AssetDirectory = AppContext.BaseDirectory })
     .Run(new IsometricGame());
 
 sealed class IsometricGame : Game
@@ -12,12 +15,14 @@ sealed class IsometricGame : Game
     private IsometricTileMap map = null!;
     private IsoPlayer player = null!;
     private UiLabel hint = null!;
+    private Texture avatarTexture = null!;
+    private AudioClip selectSound = null!;
 
     protected override void OnStart()
     {
         var tileSet = new TileSet()
-            .Add(0, new(new(74, 124, 92)))
-            .Add(1, new(new(107, 120, 144), IsSolid: true))
+            .Add(0, new TileDefinition(new(74, 124, 92)) { SideDepth = 8 })
+            .Add(1, new TileDefinition(new(107, 120, 144), IsSolid: true) { SideDepth = 12 })
             .Add(2, new(new(151, 139, 94), IsSolid: true));
         var authored = new IsometricTileMap(14, 10, 64, 32, tileSet, elevationStep: 12);
         for (var y = 0; y < authored.Height; y++)
@@ -39,18 +44,22 @@ sealed class IsometricGame : Game
         map.Transform.Position = -center;
         Scene.Add(map);
 
-        player = Scene.Add(new IsoPlayer(map, new(3, 4)));
+        avatarTexture = Texture.Solid(32, 32, Color.White);
+        selectSound = Scene.Audio.LoadSound("Assets/select.wav");
+        player = Scene.Add(new IsoPlayer(map, new(3, 4), avatarTexture));
         Scene.Camera.Position = player.Transform.Position;
         hint = Scene.UI.Root.Add(new UiLabel
         {
-            Text = "WASD / arrows: move   •   click: pick a tile",
+            Text = "WASD / arrows: move on the grid   •   click: pick a tile",
             Position = new(18, 18), Width = 500, Height = 32, FontSize = 18,
             Tint = Color.White
         });
-        Scene.Add(new Picker(map, player, hint));
+        Scene.Add(new Picker(map, player, hint, selectSound));
     }
 
-    private sealed class Picker(IsometricTileMap map, IsoPlayer player, UiLabel hint) : GameObject
+    protected override void OnStop() => avatarTexture.Dispose();
+
+    private sealed class Picker(IsometricTileMap map, IsoPlayer player, UiLabel hint, AudioClip selectSound) : GameObject
     {
         protected override void OnUpdate(float deltaTime)
         {
@@ -61,13 +70,16 @@ sealed class IsometricGame : Game
             var screenCenter = new Vector2(480, 270);
             var world = Input.MousePosition - screenCenter + Scene.Camera.Position;
             if (map.PickTile(world) is { } tile)
+            {
                 hint.Text = $"Picked ({tile.X}, {tile.Y}) at elevation {map.GetElevation(tile.X, tile.Y)}";
+                Scene.Audio.Play(selectSound, Scene.Audio.Effects, volume: 0.45f);
+            }
             else
                 hint.Text = "No tile under pointer";
         }
     }
 
-    private sealed class IsoPlayer(IsometricTileMap map, Vector2 tile) : GameObject
+    private sealed class IsoPlayer(IsometricTileMap map, Vector2 tile, Texture texture) : GameObject
     {
         private readonly InputMap input = new();
         private PhysicsBody body = null!;
@@ -82,6 +94,17 @@ sealed class IsometricGame : Game
             body = Scene!.Physics.CreateBody(this);
             body.AddCircle(9, density: 1);
             body.LinearDamping = 8;
+            body.FixedRotation = true;
+            var sprite = new AnimatedSprite(texture);
+            sprite.Scale = new Vector2(0.625f);
+            var frame = new TextureRegion(0, 0, texture.Width, texture.Height);
+            sprite.AddState("idle", new SpriteAnimation([
+                new(frame, 0.24f, new Color(80, 190, 255)),
+                new(frame, 0.24f, new Color(115, 215, 255))
+            ]));
+            Scene.Add(sprite);
+            sprite.Transform.SetParent(Transform);
+            sprite.Play("idle");
         }
 
         protected override void OnFixedUpdate(float deltaTime)
@@ -95,7 +118,5 @@ sealed class IsometricGame : Game
             body.LinearVelocity = direction * 130;
         }
 
-        protected override void OnDraw() => Raylib_cs.Raylib.DrawCircleV(Transform.Position, 9,
-            new Raylib_cs.Color(80, 190, 255, 255));
     }
 }

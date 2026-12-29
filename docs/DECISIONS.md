@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-28 — Treat pixel art as a first-class rendering target
+
+Torch's rendering roadmap must support crisp pixel-art games through nearest-neighbor sampling, integer scaling and letterboxing, configurable virtual resolutions, and pixel snapping for camera and sprite placement. These should be exposed as Torch-level options and verified in a sample so projects can choose a stable pixel grid without writing backend-specific rendering code. See the cross-cutting goal in the roadmap.
+
 ## 2026-12-28 — Use Raylib-cs for the initial desktop backend
 
 Raylib-cs provides a small C# surface for window creation, drawing, textures, and input, allowing Torch to focus on its game-facing API. Version 8.1.0 targets .NET 10 and bundles native desktop runtimes. Raylib types are confined to the engine implementation. The backend can be replaced if later requirements show a need for a different rendering architecture.

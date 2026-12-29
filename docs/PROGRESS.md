@@ -45,3 +45,7 @@ Added `IsometricProjection` for tile/world conversion and `IsometricTileMap` wit
 ### Verification
 
 The solution builds with zero warnings and errors. All 34 tests pass, including projection round trips, elevation persistence, picking, navigable neighbors, and polygon collision. The native sample was visually inspected after the elevation-side rendering adjustment. Clicking the raised center tile updated the HUD to tile `(7, 4)` at elevation 2. The assistant closed the sample window after verification.
+
+## Completed milestone: Phase 6 audio and animation
+
+Added scene-owned audio with effects/music buses, cached sound and music assets, playback controls, and an audio-device lifetime tied to the engine. Added texture regions, animated sprites with named states, float keyframe tracks, and easing functions. The isometric sample now animates its player and triggers a short selection effect through the effects bus. The solution builds cleanly and all 37 tests pass. Native sample startup and rendering were observed. Audible playback was not independently confirmed. The player now has fixed physics rotation to prevent collision-induced sprite spinning.

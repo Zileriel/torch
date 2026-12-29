@@ -151,9 +151,10 @@ public sealed class IsometricTileMap : GameObject
             var bottom = center + new Vector2(0, TileHeight / 2);
             var left = center + new Vector2(-TileWidth / 2, 0);
 
-            if (definition.IsSolid && ElevationStep > 0)
+            var sideDepth = MathF.Max(definition.SideDepth, ElevationStep * elevations[index]);
+            if (sideDepth > 0)
             {
-                var drop = new Vector2(0, ElevationStep * elevations[index]);
+                var drop = new Vector2(0, sideDepth);
                 DrawFace(top, left, drop, Shade(definition.Color, 0.74f));
                 DrawFace(top, right, drop, Shade(definition.Color, 0.82f));
                 DrawFace(right, bottom, drop, Shade(definition.Color, 0.62f));

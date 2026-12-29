@@ -9,6 +9,8 @@ public sealed class TileSet
         if (id < 0)
             throw new ArgumentOutOfRangeException(nameof(id));
         ArgumentNullException.ThrowIfNull(definition);
+        if (!float.IsFinite(definition.SideDepth) || definition.SideDepth < 0)
+            throw new ArgumentOutOfRangeException(nameof(definition), "Tile side depth must be finite and non-negative.");
         definitions[id] = definition;
         return this;
     }

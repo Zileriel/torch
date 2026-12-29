@@ -1,5 +1,6 @@
 using System.Numerics;
 using Torch.Physics;
+using Torch.Audio;
 using Torch.UI;
 
 namespace Torch;
@@ -17,6 +18,7 @@ public sealed class Scene : IDisposable
         Assets = new(assetDirectory ?? Directory.GetCurrentDirectory());
         UI = new();
         Physics = new();
+        Audio = new(assetDirectory ?? Directory.GetCurrentDirectory());
         UI.Layout(new Vector2(viewportWidth, viewportHeight));
     }
 
@@ -26,6 +28,7 @@ public sealed class Scene : IDisposable
     public Scheduler Scheduler { get; } = new();
     public UiCanvas UI { get; }
     public PhysicsWorld Physics { get; }
+    public AudioMixer Audio { get; }
     public Logger Logger => logger;
 
     public T Add<T>(T gameObject) where T : GameObject
@@ -87,6 +90,7 @@ public sealed class Scene : IDisposable
             if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
                 gameObject.Update(deltaTime);
         UI.Update(deltaTime);
+        Audio.Update();
         Scheduler.Advance(deltaTime);
     }
 
@@ -142,6 +146,7 @@ public sealed class Scene : IDisposable
         objects.Clear();
         UI.Dispose();
         Physics.Dispose();
+        Audio.Dispose();
         try
         {
             Assets.Dispose();

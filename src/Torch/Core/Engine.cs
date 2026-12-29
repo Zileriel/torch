@@ -33,10 +33,13 @@ public sealed class Engine
         game.Scene = scene;
         var elapsed = 0.0;
         var windowInitialized = false;
+        var audioInitialized = false;
         try
         {
             Raylib.InitWindow(config.Width, config.Height, config.Title);
             windowInitialized = true;
+            Raylib.InitAudioDevice();
+            audioInitialized = true;
             Raylib.SetTargetFPS(config.TargetFramesPerSecond);
             Logger.Information($"Started game '{config.Title}'.");
             game.Start();
@@ -81,8 +84,16 @@ public sealed class Engine
                 {
                     try
                     {
-                        if (windowInitialized)
-                            Raylib.CloseWindow();
+                        try
+                        {
+                            if (audioInitialized)
+                                Raylib.CloseAudioDevice();
+                        }
+                        finally
+                        {
+                            if (windowInitialized)
+                                Raylib.CloseWindow();
+                        }
                         Logger.Information($"Stopped game '{config.Title}'.");
                     }
                     finally

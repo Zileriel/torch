@@ -73,4 +73,4 @@ Add controls to the scene's screen-space canvas. Panels support absolute anchors
 
 ## Status
 
-Phases 1 through 5 are implemented as an early desktop prototype. Build and automated tests pass, and the isometric sample's raised-tile rendering and picking were checked in a native window. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 6 are implemented and Phase 7 is in progress. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

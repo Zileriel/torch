@@ -70,3 +70,5 @@ Buttons support pointer input, Tab/arrow focus navigation, and Enter/Space activ
 See `samples/Sample/Program.cs` for a complete minimal game.
 
 For body setup, contacts, and world queries, see [Physics and tilemaps](API/PHYSICS_TILEMAPS.md). The same guide covers tile set definitions and loading map JSON.
+
+For sound and music playback, animated sprites, keyframe tracks, and easing, see [Audio and animation](API/AUDIO_ANIMATION.md).

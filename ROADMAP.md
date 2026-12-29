@@ -2,6 +2,10 @@
 
 This is the authoritative plan. A phase is complete only when its completion criteria work in a sample, not when API types merely exist.
 
+## Cross-cutting goal — Pixel art support
+
+Torch should be optimized for pixel art games as well as general 2D games. Rendering work across the roadmap must preserve crisp pixel edges and provide predictable pixel placement. This includes nearest-neighbor texture sampling, integer pixel-perfect scaling with letterboxing, configurable virtual/view resolutions, pixel snapping for sprites and camera movement, and resize behavior that preserves the chosen presentation. These features should be available through Torch APIs and demonstrated in a sample; games should not need backend-specific code to get stable pixel-art rendering.
+
 ## Phase 1 — Minimal playable engine (complete)
 
 Provide window creation, main loop, delta time, fixed updates, texture loading and creation, sprite rendering, basic transforms, camera, keyboard and mouse input, scene lifecycle, game objects, configuration, cleanup, and a small playable game.
@@ -32,13 +36,13 @@ Add projection, isometric tilemaps, elevation and sorting, mouse picking, physic
 
 Completion: `IsometricProjection` converts grid and world coordinates; `IsometricTileMap` renders elevation-aware diamonds in projected-depth order, supports JSON persistence and mouse picking, and creates solid polygon fixtures. Walkability and step-limited neighbor queries expose the grid to navigation. A separate sample moves a physics-backed player and displays picked tile coordinates and elevation.
 
-## Phase 6 — Audio and animation
+## Phase 6 — Audio and animation (complete)
 
 Add audio playback and buses, sprite and keyframe animation, animation assets, state management, and easing.
 
 Completion: games can combine animated characters, sound, music, and animated UI.
 
-## Phase 7 — Advanced rendering
+## Phase 7 — Advanced rendering (current)
 
 Add materials, shaders, render targets, particles, 2D lighting and shadows, post-processing, multiple cameras, and diagnostics.
 
