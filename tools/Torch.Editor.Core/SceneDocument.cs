@@ -1,0 +1,165 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Torch.Editor.Core;
+
+/// <summary>Edits the engine's version 1 scene format without discarding unknown fields.</summary>
+public sealed class SceneDocument
+{
+    private readonly Stack<string> undo = new();
+    private readonly Stack<string> redo = new();
+    private string saved;
+    public JsonObject Root { get; private set; }
+    public string? Path { get; private set; }
+    public JsonArray Objects => Root["objects"]!.AsArray();
+    public bool Dirty => Serialize() != saved;
+    public bool CanUndo => undo.Count > 0;
+    public bool CanRedo => redo.Count > 0;
+
+    public SceneDocument(string json, string? path = null)
+    {
+        Root = Parse(json);
+        Path = path;
+        saved = Serialize();
+    }
+
+    public static SceneDocument Create() => new("""
+        {"version":1,"camera":{"position":[0,0],"zoom":1,"order":0,"layerMask":4294967295,"enabled":true},"cameras":[],"objects":[]}
+        """);
+
+    private static JsonObject Parse(string json)
+    {
+        var root = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("Expected a scene object.");
+        if (root["version"]?.GetValue<int>() != 1 || root["objects"] is not JsonArray objects)
+            throw new InvalidDataException("Expected a version 1 Torch scene with an objects array.");
+        var ids = new HashSet<int>();
+        foreach (var node in objects)
+        {
+            if (node is not JsonObject obj || obj["id"] is null || !ids.Add(obj["id"]!.GetValue<int>()))
+                throw new InvalidDataException("Scene object IDs must be unique.");
+            if (obj["type"] is null || obj["name"] is null)
+                throw new InvalidDataException("Each scene object needs a type and name.");
+            foreach (var key in new[] { "position", "scale" })
+                if (obj[key] is not JsonArray vector || vector.Count != 2 ||
+                    vector.Any(v => v is null || !double.IsFinite(v.GetValue<double>())))
+                    throw new InvalidDataException($"Object {obj["id"]}: invalid {key}.");
+        }
+        foreach (var node in objects)
+        {
+            var seen = new HashSet<int>();
+            var current = node!.AsObject();
+            while (current["parent"] is { } parent)
+            {
+                var id = parent.GetValue<int>();
+                if (!seen.Add(id)) throw new InvalidDataException("Scene hierarchy contains a cycle.");
+                current = objects.OfType<JsonObject>().FirstOrDefault(o => o["id"]!.GetValue<int>() == id)
+                    ?? throw new InvalidDataException($"Missing parent {id}.");
+            }
+        }
+        return root;
+    }
+
+    public void Edit(Action<JsonObject> change)
+    {
+        var before = Serialize();
+        try
+        {
+            change(Root);
+            _ = Parse(Serialize());
+        }
+        catch
+        {
+            Root = Parse(before);
+            throw;
+        }
+        if (before == Serialize()) return;
+        undo.Push(before);
+        if (undo.Count > 200) TrimHistory();
+        redo.Clear();
+    }
+
+    private void TrimHistory()
+    {
+        var recent = undo.Take(200).Reverse().ToArray();
+        undo.Clear();
+        foreach (var item in recent) undo.Push(item);
+    }
+
+    public int Add(string name, string type, double x = 0, double y = 0)
+    {
+        var id = Objects.OfType<JsonObject>().Select(o => o["id"]!.GetValue<int>()).DefaultIfEmpty(-1).Max() + 1;
+        Edit(root => root["objects"]!.AsArray().Add(new JsonObject
+        {
+            ["id"] = id, ["type"] = type, ["name"] = name, ["enabled"] = true,
+            ["renderLayer"] = 0, ["drawOrder"] = 0,
+            ["position"] = new JsonArray(x, y), ["scale"] = new JsonArray(1, 1),
+            ["rotation"] = 0, ["tags"] = new JsonArray(),
+            ["state"] = new JsonObject { ["kind"] = "shape", ["size"] = new JsonArray(32, 32), ["seed"] = 1 }
+        }));
+        return id;
+    }
+
+    public JsonObject? Find(int id) => Objects.OfType<JsonObject>().FirstOrDefault(o => o["id"]!.GetValue<int>() == id);
+    public void Set(int id, string key, JsonNode? value) => Edit(_ =>
+        (Find(id) ?? throw new KeyNotFoundException($"Object {id}")).SetValue(key, value?.DeepClone()));
+
+    public void Delete(int id) => Edit(root =>
+    {
+        var objects = root["objects"]!.AsArray();
+        var removed = new HashSet<int> { id };
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var obj in objects.OfType<JsonObject>())
+                if (obj["parent"] is { } p && removed.Contains(p.GetValue<int>()))
+                    changed |= removed.Add(obj["id"]!.GetValue<int>());
+        } while (changed);
+        for (var i = objects.Count - 1; i >= 0; i--)
+            if (removed.Contains(objects[i]!["id"]!.GetValue<int>())) objects.RemoveAt(i);
+    });
+
+    public void Undo()
+    {
+        if (!undo.TryPop(out var previous)) return;
+        redo.Push(Serialize());
+        Root = Parse(previous);
+    }
+
+    public void Redo()
+    {
+        if (!redo.TryPop(out var next)) return;
+        undo.Push(Serialize());
+        Root = Parse(next);
+    }
+
+    public string Serialize() => Root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    public void Save(string? path = null)
+    {
+        var destination = System.IO.Path.GetFullPath(path ?? Path ?? throw new InvalidOperationException("Choose a scene path."));
+        AtomicFile.Write(destination, Serialize());
+        Path = destination;
+        saved = Serialize();
+    }
+}
+
+internal static class JsonObjectExtensions
+{
+    public static void SetValue(this JsonObject obj, string key, JsonNode? value) => obj[key] = value;
+}
+
+public static class AtomicFile
+{
+    public static void Write(string path, string content)
+    {
+        var full = System.IO.Path.GetFullPath(path);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
+        var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temp, content);
+            File.Move(temp, full, true);
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+    }
+}
