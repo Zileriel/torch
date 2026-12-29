@@ -21,3 +21,4 @@ Core types:
 - See [Physics and tilemaps](PHYSICS_TILEMAPS.md) for bodies, collision queries, tile sets, and JSON map data.
 - See [Audio and animation](AUDIO_ANIMATION.md) for buses, playback, sprite states, keyframes, and easing.
 - See [Rendering](RENDERING.md) for view resolution, cameras, materials, lighting, particles, and diagnostics.
+- See [AI and navigation](AI_NAVIGATION.md) for pathfinding, steering, state machines, and behavior trees.

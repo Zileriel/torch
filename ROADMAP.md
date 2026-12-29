@@ -54,13 +54,13 @@ Add themes, complex layouts, virtualized lists, advanced input, data binding, cu
 
 Completion: UI supports complex game interfaces and future editor tooling.
 
-## Phase 9 — AI and navigation (next)
+## Phase 9 — AI and navigation (complete)
 
 Add pathfinding, navigation graphs, steering, state machines, behavior trees, debugging, and examples.
 
 Completion: common NPC behaviors can use reusable engine systems.
 
-## Phase 10 — Networking
+## Phase 10 — Networking (next)
 
 Add optional transport, connections, serialization, client-server communication, sessions, synchronization, and examples.
 

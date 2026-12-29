@@ -74,3 +74,5 @@ For body setup, contacts, and world queries, see [Physics and tilemaps](API/PHYS
 For sound and music playback, animated sprites, keyframe tracks, and easing, see [Audio and animation](API/AUDIO_ANIMATION.md).
 
 For virtual resolutions, pixel snapping, cameras, shaders, and lighting, see [Rendering](API/RENDERING.md).
+
+For pathfinding, steering, state machines, and behavior trees, see [AI and navigation](API/AI_NAVIGATION.md).

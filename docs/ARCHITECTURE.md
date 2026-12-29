@@ -13,6 +13,8 @@
 - `Tilemaps/` provides color tile definitions and versioned tilemap data with static collision generation.
 - `Audio/` provides scene-owned sound/music resources, playback, and volume buses.
 - `Animation/` provides sprite frame states, float keyframe tracks, and easing.
+- `Navigation/` provides graph search, grids, isometric adapters, convex meshes, and route visualization.
+- `AI/` provides steering, state machines, behavior trees, and a typed blackboard.
 
 All runtime files continue to use the `Torch` namespace. The folders describe implementation areas without introducing namespace churn.
 
@@ -41,6 +43,8 @@ All runtime files continue to use the `Torch` namespace. The folders describe im
 `Engine` initializes Raylib's audio device with the window and closes it after scene resources are released. `Scene.Audio` caches sound effects and music streams under the scene asset root and owns their lifetime. `AudioBus` values nest under Master; active playback tracks update effective volume as bus settings change. Music streams advance on scene updates. `AudioSource` provides a game-object wrapper for sound effects.
 
 `AnimatedSprite` extends `Sprite` with validated texture regions, named clips, frame timing, loop controls, and state-change events. `FloatKeyframeTrack` samples sorted scalar keyframes using the easing function configured on each segment. Animation frame tints can colorize texture regions without extra textures.
+
+`Pathfinding` searches any `INavigationGraph<T>` with A* or Dijkstra's algorithm. Grids store cell costs and walkability. Isometric navigation reads the map directly. Convex meshes connect polygons through shared edges and return portal waypoints. Steering produces desired velocities and leaves collision resolution to the caller. State machines and behavior trees are independent of scene objects and accept a game-defined context.
 
 ## UI
 

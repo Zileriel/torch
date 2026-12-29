@@ -61,3 +61,9 @@ The rendering lab demonstrates the virtual view, inset camera, lights, shadows, 
 Added scrolling and clipping, virtual lists, wrapping and dock layouts, tabs, dialogs, popups, windows, tree views, color pickers, text fields, sliders, dropdowns, checkboxes, and radio groups. UI supports inherited themes, scaling, tooltips, bindings, opacity and position animations, and world canvases. Input includes spatial focus navigation, gamepad stick and D-pad navigation, text selection and clipboard editing.
 
 The interface lab demonstrates bindings, a virtual inventory, a tree, a modal dialog, and a world control. The native window was inspected on Windows. The solution builds without warnings and all 54 tests pass. Operating system accessibility bridges and world canvas rotation and scale remain future work.
+
+## Completed milestone: Phase 9 AI and navigation
+
+Added A* graph search, weighted grids, isometric navigation, convex navigation meshes, line of sight, steering, waypoint following, state machines, behavior trees, blackboards, and route visualization. The navigation lab uses these systems for a guard that patrols and chases the player.
+
+The solution builds without warnings and all 64 tests pass. The native navigation lab opened and displayed a patrol route on Windows. The full chase interaction was not observed manually. Phase 10 is next.
