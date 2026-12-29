@@ -66,13 +66,13 @@ Add optional transport, connections, serialization, client-server communication,
 
 Completion: optional TCP/UDP transport, typed sessions, versioned messages, snapshot interpolation, and the network arena sample support a basic multiplayer game.
 
-## Phase 11 — Cinematics and sequencing (next)
+## Phase 11 — Cinematics and sequencing (complete)
 
 Add timelines, sequencers, camera and property animation, cutscenes, post-processing stacks, and timeline events.
 
-Completion: reusable cinematic sequences can be authored.
+Completion: reusable timeline assets, camera and property tracks, cues, cutscene playback, fades, and post-processing stacks support authored cinematic sequences.
 
-## Phase 12 — Platform and tooling expansion
+## Phase 12 — Platform and tooling expansion (next)
 
 Validate supported platforms and add publishing tools, plugins, asset pipeline improvements, profiling, editor metadata, and templates.
 

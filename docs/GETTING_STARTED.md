@@ -78,3 +78,5 @@ For virtual resolutions, pixel snapping, cameras, shaders, and lighting, see [Re
 For pathfinding, steering, state machines, and behavior trees, see [AI and navigation](API/AI_NAVIGATION.md).
 
 For a local multiplayer example, see [Networking](API/NETWORKING.md).
+
+For authored camera sequences and screen fades, see [Cinematics](API/CINEMATICS.md).

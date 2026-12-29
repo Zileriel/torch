@@ -18,6 +18,7 @@ public sealed class Renderer : IDisposable
 
     public Lighting Lighting { get; } = new();
     public IList<Material> PostEffects => effects;
+    public PostProcessStack PostProcessing { get; } = new();
     public RenderStatistics Statistics { get; private set; }
     public bool ShowDiagnostics { get; set; }
 
@@ -46,7 +47,8 @@ public sealed class Renderer : IDisposable
             lights += Lighting.Apply(first, camera, camera.GetViewport(width, height), scene.SnapCamera, scene.Objects);
         }
         var current = first;
-        foreach (var effect in effects)
+        var passes = effects.Concat(PostProcessing.Active).ToArray();
+        foreach (var effect in passes)
         {
             var output = ReferenceEquals(current, first) ? second! : first;
             output.Begin();
@@ -73,6 +75,7 @@ public sealed class Renderer : IDisposable
         try
         {
             scene.DrawUI(width, height);
+            scene.Cinematics.Transition.Draw(width, height);
             if (ShowDiagnostics)
             {
                 var text = $"Cameras {Statistics.Cameras}  Objects {Statistics.Objects}  Lights {Statistics.Lights}  Passes {Statistics.PostPasses}\nRender {Statistics.RenderMilliseconds:F2} ms";
@@ -84,7 +87,7 @@ public sealed class Renderer : IDisposable
             RenderTarget.End();
         }
         current.Draw(new Vector2(area.X, area.Y), new Vector2(area.Width, area.Height));
-        Statistics = new(++frame, cameras, objects, lights, effects.Count, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        Statistics = new(++frame, cameras, objects, lights, passes.Length, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
     }
 
     private void EnsureTargets(int width, int height)

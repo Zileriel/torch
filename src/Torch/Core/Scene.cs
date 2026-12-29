@@ -1,5 +1,6 @@
 using System.Numerics;
 using Torch.Physics;
+using Torch.Cinematics;
 using Torch.Audio;
 using Torch.UI;
 using Raylib_cs;
@@ -34,6 +35,7 @@ public sealed class Scene : IDisposable
     public bool SnapCamera { get; private set; }
     public bool SnapSprites { get; private set; }
     public Renderer Renderer { get; }
+    public CinematicDirector Cinematics { get; } = new();
     public bool UiCapturesKeyboard => UI.CapturesKeyboard || objects.OfType<WorldCanvas>().Any(canvas => canvas.Enabled && canvas.Canvas.CapturesKeyboard);
     public IReadOnlyList<GameObject> Objects => objects;
     public AssetCache Assets { get; }
@@ -123,6 +125,7 @@ public sealed class Scene : IDisposable
 
     internal void Update(float deltaTime)
     {
+        Cinematics.Advance(deltaTime);
         foreach (var gameObject in objects.ToArray())
             if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
                 gameObject.Update(deltaTime);
@@ -229,6 +232,7 @@ public sealed class Scene : IDisposable
         if (disposed)
             return;
         disposed = true;
+        Cinematics.Stop();
         List<Exception>? errors = null;
         foreach (var gameObject in objects.ToArray())
         {

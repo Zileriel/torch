@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/CinematicSample/CinematicSample.csproj" />
     <Project Path="samples/NetworkSample/NetworkSample.csproj" />
     <Project Path="samples/AiSample/AiSample.csproj" />
     <Project Path="samples/IsometricSample/IsometricSample.csproj" />

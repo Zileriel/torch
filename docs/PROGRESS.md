@@ -73,3 +73,9 @@ The solution builds without warnings and all 64 tests pass. The native navigatio
 Added an optional transport interface, TCP/UDP socket transport, bounded queues, connection events, versioned JSON messages, game-thread session dispatch, wrapping sequence comparison, and snapshot interpolation. The network arena demonstrates an authoritative server and clients exchanging input and snapshots.
 
 The solution builds without warnings and all 68 tests pass, including loopback TCP/UDP and typed session tests. Windows sample windows displayed a connected client and two players. The verification windows were closed afterward. Internet security, NAT traversal, clock synchronization, and prediction remain application or future transport work. Phase 11 is next.
+
+## Completed milestone: Phase 11 cinematics and sequencing
+
+Added typed property tracks, easing, timeline cues, playback controls, sequential cutscenes, skip behavior, JSON timeline assets and bindings, camera transitions, screen fades, and named post-processing passes.
+
+The solution builds without warnings and all 75 tests pass. The Windows cinematic lab displayed the authored camera sequence and post-processing effect. The final skip control was covered by automated tests. Phase 12 is next.

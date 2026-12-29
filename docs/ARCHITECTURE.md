@@ -16,6 +16,7 @@
 - `Navigation/` provides graph search, grids, isometric adapters, convex meshes, and route visualization.
 - `AI/` provides steering, state machines, behavior trees, and a typed blackboard.
 - `Networking/` provides optional transports, versioned message serialization, game-thread session dispatch, and snapshot buffering.
+- `Cinematics/` provides timeline tracks, asset bindings, cutscene playback, camera transitions, and screen fades.
 
 Core runtime types use the `Torch` namespace. Subsystems also expose focused namespaces such as `Torch.Networking`.
 
@@ -62,6 +63,10 @@ Point lights and polygon shadow casters are scene objects. Lighting builds a map
 ## Networking
 
 `NetworkSession` owns an `INetworkTransport` and dispatches polled events on the calling thread. `SocketTransport` runs asynchronous TCP and UDP I/O behind bounded queues. TCP carries framed reliable messages and supplies the token used to associate UDP endpoints. `MessageRegistry` maps explicit IDs and versions to JSON types. Games control simulation, validation, and synchronization policy. See [Networking](API/NETWORKING.md).
+
+## Cinematics
+
+`Scene.Cinematics` advances before variable object updates. The director owns a timeline player and carries remaining time across shots. Typed property bindings apply values to game objects and cameras. The renderer applies named post-processing passes before UI and draws the cinematic overlay afterward. See [Cinematics](API/CINEMATICS.md).
 
 ## Timing
 
