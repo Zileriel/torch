@@ -118,3 +118,10 @@ Test document operations and workflows, publish a Windows x64 executable, docume
 1. Replace the file grid with a resource tree, folder management and contextual inspection. Repair common input controls.
 2. Enforce typed scene placement, support tile brushes and integrate sprite and object resources.
 3. Improve dedicated editors, verify Windows interaction and ship a portable build.
+
+## Avalonia rebuild
+
+1. Establish the standalone Avalonia project and tested editing rules for snapping, ordering, and scene UI.
+2. Build the Dock.Avalonia workspace with resource navigation, inspector, layers, output and Skia scene editing.
+3. Add sprite, object, code and supporting editors. Integrate the runtime, project files and recovery paths.
+4. Verify interactions and publish the Windows executable. Keep the WPF edition available during migration.
