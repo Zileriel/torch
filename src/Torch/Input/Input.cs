@@ -5,6 +5,7 @@ namespace Torch;
 
 public static class Input
 {
+    internal static PresentationArea? Presentation { get; set; }
     public static bool IsDown(Key key) => Raylib.IsKeyDown(ToNative(key));
     public static bool WasPressed(Key key) => Raylib.IsKeyPressed(ToNative(key));
     public static bool IsMouseDown(MouseButton button) => Raylib.IsMouseButtonDown(ToNative(button));
@@ -13,7 +14,8 @@ public static class Input
     public static bool IsGamepadAvailable(int gamepad) => Raylib.IsGamepadAvailable(gamepad);
     public static bool WasGamepadPressed(int gamepad, GamepadButton button) =>
         Raylib.IsGamepadButtonPressed(gamepad, ToNative(button));
-    public static Vector2 MousePosition => Raylib.GetMousePosition();
+    public static Vector2 MousePosition => Presentation is { } area ? area.ToView(Raylib.GetMousePosition()) : Raylib.GetMousePosition();
+    public static bool IsMouseInView => Presentation is not { } area || area.Contains(Raylib.GetMousePosition());
 
     private static KeyboardKey ToNative(Key key) => key switch
     {

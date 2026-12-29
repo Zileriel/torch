@@ -67,8 +67,9 @@ sealed class IsometricGame : Game
             Scene!.Camera.Position = player.Transform.Position;
             if (!Input.WasMousePressed(MouseButton.Left))
                 return;
-            var screenCenter = new Vector2(480, 270);
-            var world = Input.MousePosition - screenCenter + Scene.Camera.Position;
+            if (!Input.IsMouseInView)
+                return;
+            var world = Scene.ScreenToWorld(Input.MousePosition);
             if (map.PickTile(world) is { } tile)
             {
                 hint.Text = $"Picked ({tile.X}, {tile.Y}) at elevation {map.GetElevation(tile.X, tile.Y)}";

@@ -72,3 +72,5 @@ See `samples/Sample/Program.cs` for a complete minimal game.
 For body setup, contacts, and world queries, see [Physics and tilemaps](API/PHYSICS_TILEMAPS.md). The same guide covers tile set definitions and loading map JSON.
 
 For sound and music playback, animated sprites, keyframe tracks, and easing, see [Audio and animation](API/AUDIO_ANIMATION.md).
+
+For virtual resolutions, pixel snapping, cameras, shaders, and lighting, see [Rendering](API/RENDERING.md).

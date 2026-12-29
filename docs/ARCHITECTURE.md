@@ -4,7 +4,7 @@
 
 - `Core/` contains the engine loop, scene, objects, configuration, and transforms.
 - `Assets/` contains textures and the scene-owned asset cache.
-- `Rendering/` contains the camera and built-in visual objects.
+- `Rendering/` contains cameras, render targets, materials, lighting, particles, and the frame renderer.
 - `Input/` contains direct input polling and action maps.
 - `Serialization/` contains object registration, scene persistence, and prefabs.
 - `Timing/` contains scheduled callbacks.
@@ -50,9 +50,9 @@ The canvas lays out against the current scene viewport. Anchors position absolut
 
 ## Rendering and platform boundary
 
-Raylib-cs supplies the native window, input polling, 2D drawing, texture upload, and native texture cleanup. Its types stay inside the engine assembly. Torch exposes `Vector2`, `Color`, `Texture`, `Camera`, and its own input enums. Rendering is immediate inside each object draw hook; batching, materials, targets, and backend abstraction are future work.
+Raylib-cs supplies the native window, input polling, 2D drawing, texture upload, and native texture cleanup. Its types stay inside the engine assembly. `Scene.Renderer` draws each enabled camera into a logical view target in camera order. Each camera clips to its viewport and selects object layers. Objects draw in layer and draw order using optional materials. The renderer applies a light map per camera, runs world post effects through alternating targets, and draws screen-space UI afterward. It presents the result with the configured scale and maps pointer input back to the logical view.
 
-The initial `Camera` is a single 2D view with position and zoom. It wraps the scene draw pass. Text is currently drawn in that world pass, so a HUD that should stay fixed on screen must offset itself as the camera moves.
+Point lights and polygon shadow casters are scene objects. Lighting builds a map in screen coordinates for each camera. The renderer owns its temporary targets. Applications own shaders and any render targets they create. Texture sampling defaults to nearest. See [Rendering](API/RENDERING.md) for view settings and API examples. Drawing still uses immediate object hooks; a dedicated sprite batch API and an alternate graphics backend remain future work.
 
 ## Timing
 
@@ -60,8 +60,8 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 
 ## Current boundaries
 
-- One active scene and one camera per engine run.
-- Scene membership is flat for update order even though transforms are hierarchical. Sorting and layers are not implemented.
+- One active scene per engine run supports multiple ordered cameras.
+- Scene membership is flat for update order even though transforms are hierarchical. Rendering sorts by layer and draw order.
 - Text uses the backend default font and is drawn in world space without rotation or scale.
 - UI currently supports screen-space only; clipping, scrolling, text entry, data binding, and advanced themes are later work.
 - Texture loading is synchronous and textures are explicitly owned by game code.
@@ -69,6 +69,6 @@ Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fi
 - Scene persistence is versioned JSON, but persistence compatibility across future schema changes is not established yet.
 - Input maps currently bind keyboard keys only; mouse and gamepad action bindings are future work.
 - Timers advance on rendered frames and do not provide deterministic fixed-step scheduling.
-- Physics has box and circle fixtures, AABB/raycast/point queries, and collision groups; joints, continuous gameplay controls, and editor tooling are not exposed yet.
+- Physics has box, circle, and polygon fixtures, AABB/raycast/point queries, and collision groups. Joints and editor tooling are not exposed yet.
 - Hierarchical non-uniform scale combined with rotation can introduce shear; sprite rendering approximates the resulting matrix because the backend draw API takes position, rotation, and scale.
 - Raylib is a replaceable implementation detail in the assembly boundary, but only that backend is implemented today.

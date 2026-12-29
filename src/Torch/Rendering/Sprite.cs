@@ -30,6 +30,8 @@ public class Sprite : GameObject
     {
         if (!Transform.TryDecompose(Transform.WorldMatrix, out var scale, out var rotation, out var position))
             return;
+        if (Scene?.SnapSprites == true)
+            position = new(MathF.Round(position.X), MathF.Round(position.Y));
         var region = SourceRegion;
         var source = region is { } rectangle
             ? new Rectangle(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height)

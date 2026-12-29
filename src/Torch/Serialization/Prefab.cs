@@ -18,6 +18,8 @@ public sealed class Prefab
     public string TypeId { get; }
     public string Name { get; set; } = string.Empty;
     public bool Enabled { get; set; } = true;
+    public int RenderLayer { get; set; }
+    public int DrawOrder { get; set; }
     public Vector2 Position { get; set; }
     public Vector2 Scale { get; set; } = Vector2.One;
     public float Rotation { get; set; }
@@ -30,6 +32,8 @@ public sealed class Prefab
         var gameObject = registry.Create(TypeId);
         gameObject.Name = Name;
         gameObject.Enabled = Enabled;
+        gameObject.RenderLayer = RenderLayer;
+        gameObject.DrawOrder = DrawOrder;
         gameObject.Transform.LocalPosition = Position;
         gameObject.Transform.LocalScale = Scale;
         gameObject.Transform.LocalRotation = Rotation;
@@ -52,6 +56,8 @@ public sealed class Prefab
         writer.WriteString("type", TypeId);
         writer.WriteString("name", Name);
         writer.WriteBoolean("enabled", Enabled);
+        writer.WriteNumber("renderLayer", RenderLayer);
+        writer.WriteNumber("drawOrder", DrawOrder);
         writer.WritePropertyName("position");
         WriteVector(writer, Position);
         writer.WritePropertyName("scale");
@@ -86,6 +92,10 @@ public sealed class Prefab
             Scale = ReadVector(root.GetProperty("scale")),
             Rotation = root.GetProperty("rotation").GetSingle()
         };
+        if (root.TryGetProperty("renderLayer", out var layer))
+            prefab.RenderLayer = layer.GetInt32();
+        if (root.TryGetProperty("drawOrder", out var order))
+            prefab.DrawOrder = order.GetInt32();
         if (root.TryGetProperty("state", out var state))
             prefab.State = state.Clone();
         foreach (var tag in root.GetProperty("tags").EnumerateArray())

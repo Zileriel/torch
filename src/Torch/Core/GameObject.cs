@@ -5,12 +5,25 @@ public abstract class GameObject : IDisposable
     private bool disposed;
     private bool started;
     private bool stopped;
+    private int renderLayer;
 
     public Scene? Scene { get; internal set; }
     public Transform Transform { get; }
     public string Name { get; set; } = string.Empty;
     public HashSet<string> Tags { get; } = new(StringComparer.Ordinal);
     public bool Enabled { get; set; } = true;
+    public int RenderLayer
+    {
+        get => renderLayer;
+        set
+        {
+            if (value is < 0 or > 31)
+                throw new ArgumentOutOfRangeException(nameof(value));
+            renderLayer = value;
+        }
+    }
+    public int DrawOrder { get; set; }
+    public Material? Material { get; set; }
     internal bool IsDisposed => disposed;
 
     protected GameObject() => Transform = new(this);

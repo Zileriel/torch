@@ -2,6 +2,7 @@ using System.Numerics;
 using Torch.Physics;
 using Torch.Audio;
 using Torch.UI;
+using Raylib_cs;
 
 namespace Torch;
 
@@ -11,6 +12,7 @@ public sealed class Scene : IDisposable
     private readonly Logger logger;
     private bool started;
     private bool disposed;
+    private readonly List<Camera> cameras = [];
 
     public Scene(Logger? logger = null, string? assetDirectory = null, int viewportWidth = 960, int viewportHeight = 540)
     {
@@ -19,10 +21,18 @@ public sealed class Scene : IDisposable
         UI = new();
         Physics = new();
         Audio = new(assetDirectory ?? Directory.GetCurrentDirectory());
+        cameras.Add(Camera);
+        ViewSize = new(viewportWidth, viewportHeight);
+        Renderer = new(this);
         UI.Layout(new Vector2(viewportWidth, viewportHeight));
     }
 
     public Camera Camera { get; } = new();
+    public IReadOnlyList<Camera> Cameras => cameras;
+    public Vector2 ViewSize { get; private set; }
+    public bool SnapCamera { get; private set; }
+    public bool SnapSprites { get; private set; }
+    public Renderer Renderer { get; }
     public IReadOnlyList<GameObject> Objects => objects;
     public AssetCache Assets { get; }
     public Scheduler Scheduler { get; } = new();
@@ -30,6 +40,31 @@ public sealed class Scene : IDisposable
     public PhysicsWorld Physics { get; }
     public AudioMixer Audio { get; }
     public Logger Logger => logger;
+
+    public Camera AddCamera(Camera camera)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        if (cameras.Contains(camera))
+            throw new InvalidOperationException("The camera is already in this scene.");
+        cameras.Add(camera);
+        return camera;
+    }
+
+    public bool RemoveCamera(Camera camera) => !ReferenceEquals(camera, Camera) && cameras.Remove(camera);
+
+    public Vector2 ScreenToWorld(Vector2 point, Camera? camera = null)
+    {
+        var target = camera ?? Camera;
+        return target.ScreenToWorld(point, target.GetViewport((int)ViewSize.X, (int)ViewSize.Y), SnapCamera);
+    }
+
+    internal void ConfigureView(ViewSettings view)
+    {
+        ViewSize = new(view.Width, view.Height);
+        SnapCamera = view.SnapCamera;
+        SnapSprites = view.SnapSprites;
+        UI.Layout(ViewSize);
+    }
 
     public T Add<T>(T gameObject) where T : GameObject
     {
@@ -94,19 +129,43 @@ public sealed class Scene : IDisposable
         Scheduler.Advance(deltaTime);
     }
 
-    internal void Draw(int width, int height)
+    internal int DrawCamera(Camera camera, int width, int height)
     {
-        Camera.Begin(width, height);
+        var viewport = camera.GetViewport(width, height);
+        if (camera.ClearColor is { } color)
+            Raylib.DrawRectangle(viewport.X, viewport.Y, viewport.Width, viewport.Height, new(color.R, color.G, color.B, color.A));
+        Raylib.BeginScissorMode(viewport.X, viewport.Y, viewport.Width, viewport.Height);
+        camera.Begin(viewport, SnapCamera);
+        var drawn = 0;
         try
         {
-            foreach (var gameObject in objects)
-                if (gameObject.Scene == this && !gameObject.IsDisposed && gameObject.Enabled)
+            foreach (var gameObject in objects.Where(item => item.Scene == this && !item.IsDisposed && item.Enabled &&
+                         (camera.LayerMask & (1u << item.RenderLayer)) != 0)
+                     .OrderBy(item => item.RenderLayer).ThenBy(item => item.DrawOrder))
+            {
+                var material = gameObject.Material;
+                material?.Begin();
+                try
+                {
                     gameObject.Draw();
+                    drawn++;
+                }
+                finally
+                {
+                    material?.End();
+                }
+            }
         }
         finally
         {
             Camera.End();
+            Raylib.EndScissorMode();
         }
+        return drawn;
+    }
+
+    internal void DrawUI(int width, int height)
+    {
         UI.Layout(new Vector2(width, height));
         UI.Draw();
     }
@@ -144,6 +203,7 @@ public sealed class Scene : IDisposable
             }
         }
         objects.Clear();
+        Renderer.Dispose();
         UI.Dispose();
         Physics.Dispose();
         Audio.Dispose();

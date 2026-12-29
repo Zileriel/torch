@@ -49,3 +49,9 @@ The solution builds with zero warnings and errors. All 34 tests pass, including 
 ## Completed milestone: Phase 6 audio and animation
 
 Added scene-owned audio with effects/music buses, cached sound and music assets, playback controls, and an audio-device lifetime tied to the engine. Added texture regions, animated sprites with named states, float keyframe tracks, and easing functions. The isometric sample now animates its player and triggers a short selection effect through the effects bus. The solution builds cleanly and all 37 tests pass. Native sample startup and rendering were observed. Audible playback was not independently confirmed. The player now has fixed physics rotation to prevent collision-induced sprite spinning.
+
+## Completed milestone: Phase 7 advanced rendering
+
+Added ordered cameras and viewports, render layers, materials and shader uniforms, render targets, world post effects, point lighting with polygon shadows, particle emitters, and render statistics. The frame pipeline supports a logical view resolution, integer scaling, letterboxing, pointer conversion, camera and sprite snapping, and nearest texture sampling. Scene and prefab persistence include render order, and scenes preserve camera settings.
+
+The rendering lab demonstrates the virtual view, inset camera, lights, shadows, shader, and particle bursts. Its native window was inspected on Windows. The solution builds cleanly and the automated suite passes. GPU performance and other desktop platforms have not been measured. Phase 8 is next.

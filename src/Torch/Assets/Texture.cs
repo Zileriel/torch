@@ -2,15 +2,34 @@ using Raylib_cs;
 
 namespace Torch;
 
+public enum TextureSampling { Nearest, Linear }
+
 public sealed class Texture : IDisposable
 {
     private readonly Texture2D texture;
     private bool disposed;
+    private TextureSampling sampling;
 
-    private Texture(Texture2D texture) => this.texture = texture;
+    private Texture(Texture2D texture)
+    {
+        this.texture = texture;
+        Raylib.SetTextureFilter(texture, TextureFilter.Point);
+    }
 
     public int Width => texture.Width;
     public int Height => texture.Height;
+    public TextureSampling Sampling
+    {
+        get => sampling;
+        set
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (!Enum.IsDefined(value))
+                throw new ArgumentOutOfRangeException(nameof(value));
+            Raylib.SetTextureFilter(texture, value == TextureSampling.Nearest ? TextureFilter.Point : TextureFilter.Bilinear);
+            sampling = value;
+        }
+    }
 
     public static Texture Load(string path)
     {

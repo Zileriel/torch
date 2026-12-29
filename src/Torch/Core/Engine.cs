@@ -18,6 +18,8 @@ public sealed class Engine
         if (!double.IsFinite(this.config.FixedStep) || this.config.FixedStep <= 0)
             throw new ArgumentOutOfRangeException(nameof(config), "Fixed step must be positive.");
         ArgumentException.ThrowIfNullOrWhiteSpace(this.config.AssetDirectory);
+        if (this.config.View is { } view && (view.Width <= 0 || view.Height <= 0))
+            throw new ArgumentOutOfRangeException(nameof(config), "View dimensions must be positive.");
     }
 
     public Logger Logger { get; }
@@ -29,23 +31,31 @@ public sealed class Engine
             throw new InvalidOperationException("This engine is already running.");
 
         running = true;
-        var scene = new Scene(Logger, config.AssetDirectory, config.Width, config.Height);
+        var view = config.View ?? new ViewSettings(config.Width, config.Height);
+        var scene = new Scene(Logger, config.AssetDirectory, view.Width, view.Height);
+        scene.ConfigureView(view);
         game.Scene = scene;
         var elapsed = 0.0;
         var windowInitialized = false;
         var audioInitialized = false;
         try
         {
+            if (config.Resizable)
+                Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
             Raylib.InitWindow(config.Width, config.Height, config.Title);
             windowInitialized = true;
             Raylib.InitAudioDevice();
             audioInitialized = true;
             Raylib.SetTargetFPS(config.TargetFramesPerSecond);
+            Input.Presentation = PresentationArea.Fit(view.Width, view.Height, config.Width, config.Height, view.IntegerScale);
             Logger.Information($"Started game '{config.Title}'.");
             game.Start();
             scene.Start();
             while (!Raylib.WindowShouldClose())
             {
+                var area = PresentationArea.Fit(view.Width, view.Height, Math.Max(1, Raylib.GetScreenWidth()),
+                    Math.Max(1, Raylib.GetScreenHeight()), view.IntegerScale);
+                Input.Presentation = area;
                 var deltaTime = Math.Min(Raylib.GetFrameTime(), 0.25f);
                 elapsed += deltaTime;
                 while (elapsed >= config.FixedStep)
@@ -57,7 +67,7 @@ public sealed class Engine
                 scene.Update(deltaTime);
                 Raylib.BeginDrawing();
                 Raylib.ClearBackground(new Raylib_cs.Color(18, 20, 28, 255));
-                scene.Draw(config.Width, config.Height);
+                scene.Renderer.Draw(view.Width, view.Height, area);
                 Raylib.EndDrawing();
             }
         }
@@ -98,6 +108,7 @@ public sealed class Engine
                     }
                     finally
                     {
+                        Input.Presentation = null;
                         running = false;
                     }
                 }

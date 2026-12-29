@@ -20,3 +20,4 @@ Core types:
 - See [UI API](UI.md) for layouts, controls, input, and themes.
 - See [Physics and tilemaps](PHYSICS_TILEMAPS.md) for bodies, collision queries, tile sets, and JSON map data.
 - See [Audio and animation](AUDIO_ANIMATION.md) for buses, playback, sprite states, keyframes, and easing.
+- See [Rendering](RENDERING.md) for view resolution, cameras, materials, lighting, particles, and diagnostics.

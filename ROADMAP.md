@@ -42,13 +42,13 @@ Add audio playback and buses, sprite and keyframe animation, animation assets, s
 
 Completion: games can combine animated characters, sound, music, and animated UI.
 
-## Phase 7 — Advanced rendering (current)
+## Phase 7 — Advanced rendering (complete)
 
 Add materials, shaders, render targets, particles, 2D lighting and shadows, post-processing, multiple cameras, and diagnostics.
 
 Completion: visual effects do not require replacing the rendering architecture.
 
-## Phase 8 — Advanced UI
+## Phase 8 — Advanced UI (next)
 
 Add themes, complex layouts, virtualized lists, advanced input, data binding, custom controls, world-space UI, and animations.
 

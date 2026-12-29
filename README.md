@@ -15,6 +15,7 @@ Torch uses [Raylib-cs](https://www.nuget.org/packages/Raylib-cs) for its window 
 dotnet build Torch.slnx
 dotnet run --project samples/Sample
 dotnet run --project samples/IsometricSample
+dotnet run --project samples/RenderingSample
 ```
 
 The first command runs Torch Explorer: click **Start exploring**, then use WASD or arrow keys to collect four gold gems. The isometric sample uses the same keys to move and the mouse to pick tiles. Close the window or press Escape to exit.
@@ -70,7 +71,8 @@ Add controls to the scene's screen-space canvas. Panels support absolute anchors
 - [Progress and current limitations](docs/PROGRESS.md)
 - [Decisions](docs/DECISIONS.md)
 - [Continuation context](docs/CONTEXT.md)
+- [Rendering and pixel art](docs/API/RENDERING.md)
 
 ## Status
 
-Phases 1 through 6 are implemented and Phase 7 is in progress. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 7 are implemented. Phase 8 covers advanced UI. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
