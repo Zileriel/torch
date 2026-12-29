@@ -9,5 +9,6 @@ public sealed record GameConfig
     public double FixedStep { get; init; } = 1.0 / 60.0;
     public string AssetDirectory { get; init; } = "assets";
     public ViewSettings? View { get; init; }
+    public IReadOnlyList<Torch.Plugins.ITorchPlugin> Plugins { get; init; } = [];
     public bool Resizable { get; init; } = true;
 }

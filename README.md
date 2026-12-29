@@ -79,7 +79,8 @@ Add controls to screen-space and world-space canvases. Torch includes layout pan
 - [AI and navigation](docs/API/AI_NAVIGATION.md)
 - [Networking](docs/API/NETWORKING.md)
 - [Cinematics](docs/API/CINEMATICS.md)
+- [Platform and tooling](docs/API/TOOLING.md)
 
 ## Status
 
-Phases 1 through 11 are implemented. Phase 12 covers platform and tooling expansion. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.
+Phases 1 through 12 are implemented. Windows x64 publishing and execution were verified. Linux and macOS native execution remains to be verified. Build and automated tests pass. Execution on Linux or macOS has not been verified. See the roadmap for remaining work.

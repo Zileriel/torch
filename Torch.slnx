@@ -11,6 +11,9 @@
   <Folder Name="/src/">
     <Project Path="src/Torch/Torch.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Torch.Tool/Torch.Tool.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Torch.Tests/Torch.Tests.csproj" />
   </Folder>

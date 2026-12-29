@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Torch contributors",
+  "classifications": ["Game", "2D"],
+  "identity": "Torch.Game.CSharp",
+  "name": "Torch 2D Game",
+  "shortName": "torch-game",
+  "sourceName": "TorchGame",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

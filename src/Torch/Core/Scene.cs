@@ -35,6 +35,7 @@ public sealed class Scene : IDisposable
     public bool SnapCamera { get; private set; }
     public bool SnapSprites { get; private set; }
     public Renderer Renderer { get; }
+    public Torch.Tooling.FrameProfiler Profiler { get; } = new();
     public CinematicDirector Cinematics { get; } = new();
     public bool UiCapturesKeyboard => UI.CapturesKeyboard || objects.OfType<WorldCanvas>().Any(canvas => canvas.Enabled && canvas.Canvas.CapturesKeyboard);
     public IReadOnlyList<GameObject> Objects => objects;

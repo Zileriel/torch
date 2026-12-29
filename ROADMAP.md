@@ -72,8 +72,8 @@ Add timelines, sequencers, camera and property animation, cutscenes, post-proces
 
 Completion: reusable timeline assets, camera and property tracks, cues, cutscene playback, fades, and post-processing stacks support authored cinematic sequences.
 
-## Phase 12 — Platform and tooling expansion (next)
+## Phase 12 — Platform and tooling expansion (complete)
 
 Validate supported platforms and add publishing tools, plugins, asset pipeline improvements, profiling, editor metadata, and templates.
 
-Completion: Torch can develop and distribute games across supported targets.
+Completion: local packages, project templates, publishing and asset tools, plugins, profiling, editor metadata, and a desktop CI matrix support game distribution. Native validation remains outstanding on Linux and macOS.

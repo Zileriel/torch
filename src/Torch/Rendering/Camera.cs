@@ -3,16 +3,19 @@ using Raylib_cs;
 
 namespace Torch;
 
+[Torch.Tooling.EditorType("Camera", Category = "Rendering")]
 public sealed class Camera
 {
     private float zoom = 1;
 
+    [Torch.Tooling.EditorProperty(Category = "Transform")]
     public Vector2 Position { get; set; }
     public Viewport? Viewport { get; set; }
     public int Order { get; set; }
     public uint LayerMask { get; set; } = uint.MaxValue;
     public bool Enabled { get; set; } = true;
     public Color? ClearColor { get; set; }
+    [Torch.Tooling.EditorProperty(Category = "Rendering", Minimum = 0.0001)]
     public float Zoom
     {
         get => zoom;

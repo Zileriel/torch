@@ -24,3 +24,4 @@ Core types:
 - See [AI and navigation](AI_NAVIGATION.md) for pathfinding, steering, state machines, and behavior trees.
 - See [Networking](NETWORKING.md) for transports, sessions, messages, and synchronization.
 - See [Cinematics](CINEMATICS.md) for timelines, cutscenes, transitions, and post-processing.
+- See [Platform and tooling](TOOLING.md) for publishing, plugins, profiling, and editor metadata.

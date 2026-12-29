@@ -80,3 +80,5 @@ For pathfinding, steering, state machines, and behavior trees, see [AI and navig
 For a local multiplayer example, see [Networking](API/NETWORKING.md).
 
 For authored camera sequences and screen fades, see [Cinematics](API/CINEMATICS.md).
+
+For project templates and publishing, see [Platform and tooling](API/TOOLING.md).

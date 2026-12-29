@@ -38,6 +38,7 @@ public sealed class Engine
         var elapsed = 0.0;
         var windowInitialized = false;
         var audioInitialized = false;
+        var plugins = new Torch.Plugins.PluginHost();
         try
         {
             if (config.Resizable)
@@ -49,6 +50,7 @@ public sealed class Engine
             Raylib.SetTargetFPS(config.TargetFramesPerSecond);
             Input.Presentation = PresentationArea.Fit(view.Width, view.Height, config.Width, config.Height, view.IntegerScale);
             Logger.Information($"Started game '{config.Title}'.");
+            plugins.Start(config.Plugins, scene);
             game.Start();
             scene.Start();
             while (!Raylib.WindowShouldClose())
@@ -57,25 +59,40 @@ public sealed class Engine
                     Math.Max(1, Raylib.GetScreenHeight()), view.IntegerScale);
                 Input.Presentation = area;
                 var deltaTime = Math.Min(Raylib.GetFrameTime(), 0.25f);
-                elapsed += deltaTime;
-                while (elapsed >= config.FixedStep)
+                scene.Profiler.BeginFrame();
+                try
                 {
-                    scene.FixedUpdate((float)config.FixedStep);
-                    elapsed -= config.FixedStep;
+                    using (scene.Profiler.Measure("fixed"))
+                    {
+                        elapsed += deltaTime;
+                        while (elapsed >= config.FixedStep)
+                        {
+                            scene.FixedUpdate((float)config.FixedStep);
+                            elapsed -= config.FixedStep;
+                        }
+                    }
+                    using (scene.Profiler.Measure("update"))
+                        scene.Update(deltaTime);
+                    using (scene.Profiler.Measure("render"))
+                    {
+                        Raylib.BeginDrawing();
+                        Raylib.ClearBackground(new Raylib_cs.Color(18, 20, 28, 255));
+                        scene.Renderer.Draw(view.Width, view.Height, area);
+                        Raylib.EndDrawing();
+                    }
                 }
-
-                scene.Update(deltaTime);
-                Raylib.BeginDrawing();
-                Raylib.ClearBackground(new Raylib_cs.Color(18, 20, 28, 255));
-                scene.Renderer.Draw(view.Width, view.Height, area);
-                Raylib.EndDrawing();
+                finally
+                {
+                    scene.Profiler.EndFrame();
+                }
             }
         }
         finally
         {
             try
             {
-                scene.Dispose();
+                try { plugins.Dispose(); }
+                finally { scene.Dispose(); }
             }
             finally
             {

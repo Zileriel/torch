@@ -79,3 +79,9 @@ The solution builds without warnings and all 68 tests pass, including loopback T
 Added typed property tracks, easing, timeline cues, playback controls, sequential cutscenes, skip behavior, JSON timeline assets and bindings, camera transitions, screen fades, and named post-processing passes.
 
 The solution builds without warnings and all 75 tests pass. The Windows cinematic lab displayed the authored camera sequence and post-processing effect. The final skip control was covered by automated tests. Phase 12 is next.
+
+## Completed milestone: Phase 12 platform and tooling
+
+Added local NuGet packages, a game template, a publishing CLI, hash-based asset builds and verification, explicit plugins, frame profiling, editor metadata, and a desktop CI matrix.
+
+The solution builds without warnings and all 80 tests pass on Windows. The release smoke script installed the packages, generated and published a game, verified its native library and asset manifest, and the published Windows game displayed its profiler HUD. Linux x64 and macOS x64/arm64 framework-dependent outputs were cross-published with matching native libraries and without app hosts. Native execution on those platforms and CI results remain unverified.

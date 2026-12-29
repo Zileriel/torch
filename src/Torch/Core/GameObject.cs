@@ -9,9 +9,12 @@ public abstract class GameObject : IDisposable
 
     public Scene? Scene { get; internal set; }
     public Transform Transform { get; }
+    [Torch.Tooling.EditorProperty(Category = "General")]
     public string Name { get; set; } = string.Empty;
     public HashSet<string> Tags { get; } = new(StringComparer.Ordinal);
+    [Torch.Tooling.EditorProperty(Category = "General")]
     public bool Enabled { get; set; } = true;
+    [Torch.Tooling.EditorProperty(Category = "Rendering", Minimum = 0, Maximum = 31)]
     public int RenderLayer
     {
         get => renderLayer;
@@ -22,6 +25,7 @@ public abstract class GameObject : IDisposable
             renderLayer = value;
         }
     }
+    [Torch.Tooling.EditorProperty(Category = "Rendering")]
     public int DrawOrder { get; set; }
     public Material? Material { get; set; }
     internal bool IsDisposed => disposed;

@@ -68,6 +68,10 @@ Point lights and polygon shadow casters are scene objects. Lighting builds a map
 
 `Scene.Cinematics` advances before variable object updates. The director owns a timeline player and carries remaining time across shots. Typed property bindings apply values to game objects and cameras. The renderer applies named post-processing passes before UI and draws the cinematic overlay afterward. See [Cinematics](API/CINEMATICS.md).
 
+## Platform and tooling
+
+`Torch.Plugins` hosts explicitly registered extensions. `Torch.Tooling` provides game-thread profiling, editor property metadata, platform identifiers, and a hash-based asset pipeline. The standalone Torch.Tool CLI publishes projects using the .NET SDK. See [Platform and tooling](API/TOOLING.md).
+
 ## Timing
 
 Frame delta is capped at 0.25 seconds to avoid a long catch-up after a stall. Fixed updates consume accumulated time at `GameConfig.FixedStep`; variable updates run once per rendered frame. The target frame rate is a presentation setting, not a simulation guarantee.
