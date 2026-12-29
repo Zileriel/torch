@@ -77,3 +77,23 @@ Completion: reusable timeline assets, camera and property tracks, cues, cutscene
 Validate supported platforms and add publishing tools, plugins, asset pipeline improvements, profiling, editor metadata, and templates.
 
 Completion: local packages, project templates, publishing and asset tools, plugins, profiling, editor metadata, and a desktop CI matrix support game distribution. Native validation remains outstanding on Linux and macOS.
+
+## Phase 13 — IDE foundation
+
+Install Impeccable, establish the desktop design system, and ship a native editor shell with a project document model, scene hierarchy, inspector, viewport, undo and persistence.
+
+## Phase 14 — Asset workflow
+
+Index project files, search and tag assets, show image previews and dependency references, watch for external changes, and support import.
+
+## Phase 15 — Authoring tools
+
+Provide tile painting, timeline and state editing, UI layout, shader and audio controls, a script editor and external IDE handoff. Preserve engine JSON and source files.
+
+## Phase 16 — Runtime and delivery
+
+Add process-based run and build workflows, runtime telemetry, logs, profiling, build presets and CLI integration. Persist workspace layout and expose schema guidance.
+
+## Phase 17 — Verification and distribution
+
+Test document operations and workflows, publish a Windows x64 executable, document limitations and verify startup.
